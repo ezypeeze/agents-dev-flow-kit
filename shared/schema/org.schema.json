@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "org.schema.json",
   "title": "org.yaml, version 1 (G81)",
-  "description": "An org's flow, gates and adapters. Strict: unknown keys fail, except keys starting with x-.",
+  "description": "Org defaults and gates. Use adapter: auto for git, tracker or observe discovery. Strict: unknown keys fail, except keys starting with x-.",
   "type": "object",
   "required": ["schema", "name", "client", "stages", "gates", "git", "tracker"],
   "patternProperties": { "^x-": true },

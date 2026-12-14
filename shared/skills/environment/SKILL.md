@@ -1,7 +1,7 @@
 ---
 name: environment
-description: Use when a merged ticket must be checked in a test environment before production, or the user asks whether it is in staging, QA, UAT or another environment (in any language).
-argument-hint: "<ticket>"
+description: Use when a change must be checked in a test environment before production, or the user asks whether it is in staging, QA, UAT or another environment (in any language).
+argument-hint: "<ticket> [environment]"
 ---
 
 # Environment
@@ -10,8 +10,8 @@ Follows the six parts of every stage. One skill for every environment a change i
 
 ## Entry
 
-- The environment is the stage's id: the argument (`/dev-kit:environment <ticket> <id>`), else the first `dev-kit:environment` stage after the ticket's current tracker status. Read the `environments` entry with that id (G76); if there is none, stop and say to add it with `/dev-kit:onboard org --reconfigure`.
-- `dev-kit:tracker` `read` and `dev-kit:git-host` `status`: the ticket passed every earlier stage, and the PR is merged, unless this environment deploys a work branch (`deploy.on` `workflow` or `manual`, with the org's `AGENTS.md` saying branches deploy there). Read how a change reaches this environment (`deploy.on`, `branch`, `name`, `repo`, `path`, `inputs`) and what to watch (`watch`).
+- Read the ticket via `dev-kit:tracker` and `dev-kit:git-host` `status` per repo. Select the requested stage id or the next applicable environment from that repo's progress. Skip repos outside this stage. Verify earlier stages and identify the revision to prove, including integration when required. For an allowed branch deployment use the reviewed branch SHA.
+- Read the corresponding `environments` entry and apply confirmed repo exceptions for this environment only. If the target or route is unknown, stop that repo and ask. Check for an existing deployment of that revision before any trigger.
 
 ## Work
 
@@ -20,13 +20,13 @@ Follows the six parts of every stage. One skill for every environment a change i
    - `release`: the release that carries the change.
    - `workflow`: `dev-kit:git-host` `deploy` with the workflow `name`, the ref and `inputs`, behind the `deploy` gate; follow the run.
    - `pr`: the environment's deploy config lives in another repo (GitOps). Open a worktree of `repo` with `dev-kit:git-host` `branch`, set the new version or image in `path` (`{repo}` is the changed repo; the version is the merge commit or tag the change's CI built), `open-pr`, and after the user merges it, wait until the environment reports that version (its health or version endpoint, or `dev-kit:observe`). Never apply to a cluster directly.
-   - `manual`: tell the user exactly what to run and wait; `none`: ask the user when it is there.
-2. Re-run each criterion's proof against this environment (URLs and accounts come from the org's `CLAUDE.local.md`, under the environment's id).
+   - `manual`: give the operator the runbook and revision and wait for confirmation. With `none`, obtain evidence from the external owner. For either, verify the revision, target and actual deploy time.
+2. Verify that the target serves the intended revision. Run each applicable criterion's proof against this environment (URLs and accounts come from the org's `CLAUDE.local.md`, under the environment's id).
 3. Watch health for `watch.minutes` with `dev-kit:observe` for each adapter in `watch.observe`: new errors, error rate, latency against the time before the deploy. No `watch`: say so in the note.
 
 ## Exit proof
 
-- Every criterion passes in this environment; no new error or regression during the watch window.
+- The intended revision is present, all checks due here pass and any required watch completed without regression. Unknown evidence keeps this repo pending.
 
 ## Gate
 
@@ -34,8 +34,8 @@ Follows the six parts of every stage. One skill for every environment a change i
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`, naming the environment: deploy run, criteria proved there, health summary. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- Use `dev-kit:tracker` to `tick` newly proven criteria and `comment`, naming the environment: repo, revision, run or operator confirmation, criteria proved there, health summary. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 
-- The next stage in `stages`: another environment (`/dev-kit:environment <ticket> <id>`), `/dev-kit:release`, or `/dev-kit:done`.
+- The next applicable stage per repo in `stages`: another environment (`/dev-kit:environment <ticket> <id>`), `/dev-kit:release`, or `/dev-kit:done`.

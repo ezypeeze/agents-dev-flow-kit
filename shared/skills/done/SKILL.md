@@ -10,17 +10,18 @@ Follows the six parts of every stage.
 
 ## Entry
 
-- `dev-kit:tracker` `read` and `dev-kit:git-host` `status`: the PR is merged (and released when the org releases). If not, say what is missing and stop.
+- Read the original ticket via `dev-kit:tracker`, the plan, latest notes and `dev-kit:git-host` `status` for **every** repo in scope. Report readiness per repo. Require all criteria due by its agreed endpoint and verify the proof against the current revision. Integration needs a merged request or evidence in the base. An accepted handoff needs the receiver's confirmation. Delivery needs the revision on the target, applicable checks and any required health watch.
+- If any required proof is missing, report exactly what remains and stop before cleanup or closure. QA alone cannot prove production.
 
 ## Work
 
-1. For each repo: if `git -C <worktree> status --porcelain` is empty, `git -C <base checkout> worktree remove <worktree>` and delete the merged local branch; if not empty, stop and show the user what is left.
-2. Remove the ticket's folder under `$DEVKIT_WORKTREES` once its worktrees are gone, with the build ledger and diff files in it (their rulings are already in the tracker note).
-3. Collect what the ticket taught (decisions, pitfalls, how-to) and file each in its one owner: skill `wiki` for business facts, the repo's `AGENTS.md` or `docs/references/` for how to build and prove, skill `save-lesson` for how the kit or the org works.
+1. Check all remaining worktrees for uncommitted work before removing any. Stop on dirty work. Keep unmerged branches and their worktrees after a handoff, including work another team still needs.
+2. For each clean, integrated worktree, use `git -C <base checkout> worktree remove <worktree>` and `git -C <base checkout> branch -d <branch>`. Keep and report any branch Git refuses to delete. Remove only the ticket's generated ledger and diff files once their rulings are recorded and all worktrees are gone. Remove the empty folder.
+3. File lessons with their owner: `wiki` for business facts, repo docs for how to build and prove, `save-lesson` for kit conventions.
 
 ## Exit proof
 
-- No worktree left for the ticket (`git worktree list`); the ticket in its final status.
+- Each repo has reached its agreed endpoint. List retained worktrees and why. Confirm final ticket status after the gated transition.
 
 ## Gate
 
@@ -28,7 +29,7 @@ Follows the six parts of every stage.
 
 ## Where we are
 
-- `dev-kit:tracker` `move` to the done status and `comment` a closing note: what shipped, where the learnings went. Tell the user once how many friction ideas this ticket added and where; no question, no reminder.
+- `dev-kit:tracker` `move` to the done status and `comment` a closing note: each repo's actual outcome (integrated, handed off or deployed) and where the learnings went. Tell the user once how many friction ideas this ticket added and where; no question, no reminder.
 
 ## Next
 

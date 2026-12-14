@@ -30,6 +30,22 @@ i || { cat "$t/out.log"; fail "the run with an org failed"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
 jq -e --arg w "$o/w" '.env.DEVKIT_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
+# Switch the same org to discovery. No provider files are required, and explicit rules still apply.
+cp "$t/kit/providers/claude/plugins/dev-kit/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
+i || { cat "$t/out.log"; fail "discovery run failed"; }
+jq -e '.permissions.ask | index("Bash(git merge *)") and index("Bash(glab mr merge *)") and
+  index("Bash(gh issue comment *)") and (index("Bash(forge merge *)") == null)' "$o/.claude/settings.json" >/dev/null ||
+  { cat "$t/out.log"; fail "discovery rules were not applied"; }
+i --check || fail "discovery did not converge"
+# Tracker and observe discovery must not displace a pinned Git host's rules.
+yq -i '.git.adapter = "forge"' "$o/.claude/org.yaml"
+i || fail "mixed discovery failed"
+jq -e '.permissions.ask | index("Bash(forge merge *)") and (index("Bash(git merge *)") == null)' "$o/.claude/settings.json" >/dev/null ||
+  fail "discovery replaced a pinned Git host"
+# A missing pinned recipe is still an error, even with other providers discovered.
+yq -i '.tracker.adapter = "missing"' "$o/.claude/org.yaml"
+{ i && grep -q "missing adapter" "$t/out.log"; } || fail "accepted an unknown pinned tracker"
+jq -e '.permissions.ask | index("Bash(forge merge *)")' "$o/.claude/settings.json" >/dev/null || fail "lost prior rules"
 # G100: a vanished org folder is reported, not looped on or dropped, with no terminal; a removed org is undone.
 mv "$o" "$o.gone"; { i && grep -q "solo: its folder .* is gone" "$t/out.log" && jq -e '.orgs.solo' "$st" > /dev/null; } ||
   { cat "$t/out.log"; fail "a vanished org folder was not just reported"; }

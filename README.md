@@ -6,7 +6,7 @@ A generic kit that turns an AI coding agent into a ticket-driven development wor
 
 - **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `environment`, `release` and `done`, each with an entry check, an exit proof and a gate. `environment` is one stage per environment a change is proved in before production (staging, QA, UAT, as many as the org has).
 - **Other skills**: `brainstorm` (no code), `decide` (one-way doors), `debug` (cause before fix), `tidy`, `save-lesson`, `wiki`, `repo-context`, `onboard`, and conventions loaded by topic (`comments`, `dependencies`, `design-fixes`, `security-rules`, `dotnet-conventions`).
-- **Adapters**: one contract per kind of tool, so stage skills never name the tool. Trackers: Jira, Trello or local files. Git hosts: GitHub, Bitbucket or a local repo. Observability: Sentry, Grafana or Cloudflare. Any other tool is an adapter of your own in the org's folder; see [Extend](#extend).
+- **Tool discovery**: use `adapter: auto` independently for Git, tickets and observability, or pin an existing recipe. Each repo can follow its own review and delivery process. See [Mixed workflows](#mixed-workflows).
 - **Agents**: `builder`, which works in a ticket's worktree and never commits; `verifier`, which proves each acceptance criterion with a check that could fail; `architect`, for one-way doors.
 - **Safety**: a guard hook and global `deny` and `ask` rules. Secret files are never printed, a review comment blocks commit, push and merge, and every merge asks you first.
 - **Onboard**: discovers an org's repos, hosts, trackers and services, asks you about the flow and the gates, and writes the org's files: `org.yaml`, `AGENTS.md`, `.mcp.json`, and templates for tickets, PRs and commits, each in its own language.
@@ -53,12 +53,28 @@ Any folder works, with any structure, language and properties: a plain folder, a
 
 **Team sources.** A team's own wiki (Confluence, Notion) is read, never written: list it under `knowledge` in `org.yaml`. Agents search it, and a link or a page id in a note opens through the source that reads it. Another tool is one more adapter (see Extend).
 
+## Mixed workflows
+
+Run `/dev-kit:onboard org --reconfigure` for an existing org, then rerun the installer. Keep common defaults in `org.yaml`. Set `git.adapter` and/or `tracker.adapter` to `auto` where tools vary. For a discovered health source, use `observe: [{ adapter: auto }]` and reference it in the environment's `watch.observe: [auto]`. Named adapters keep their existing validation and permissions.
+
+Onboard confirms exceptions by repo path in the org instructions or links an existing runbook. For example, these three repos could share one Git host:
+
+| Repo | Review and checks | Completion evidence |
+|---|---|---|
+| Legacy app | Local diff and smoke test, Git for versioning only | Operator confirms the installed SHA and smoke result |
+| API | Merge request and required CI for the reviewed SHA | Automatic QA, then confirmed manual production deployment and health watch |
+| Worker | Merge request and required CI | Pipeline revision matches the live function version and the watch passes |
+
+If only QA becomes automatic, update that repo's QA instructions. Keep production and the other repos as configured. A shared ticket keeps its original tracker and closes only when all repos meet their own completion conditions.
+
+Discovery uses authenticated tools already available. List CLI prerequisites in `requires.cli` and provider write permissions in `extra_ask`. Check the generated rules after changing a pin. An uncovered ask requires confirmation in the session. See the [mixed fixture](providers/claude/plugins/dev-kit/evals/fixtures/orgs/mixed/) and [permission details](docs/contracts/adapter.md).
+
 ## Extend
 
 The kit should fit an org that works differently, through data and adapters, without code changes:
 
 - **Flow and gates:** the stages, their order, each gate (`go` or `ask`) and the languages are in the org's `.claude/org.yaml`. The schema is `shared/schema/org.schema.json`. Keys starting with `x-` are yours.
-- **A tool the kit lacks** (another git host, tracker, observability service or knowledge source): add an adapter in `<org folder>/.claude/adapters/<type>/`, as described in [`docs/contracts/adapter.md`](docs/contracts/adapter.md). Onboard writes one when it finds such a tool.
+- **Custom recipes**: add a pair of files under `<org folder>/.claude/adapters/<type>/` for recurring tool-specific behaviour or a new team knowledge source. See [adapter contracts](docs/contracts/adapter.md).
 - **Deploys:** a merge, a release, a CI workflow you dispatch with inputs, a PR to a GitOps deploy repo, or a manual step, set per environment in `environments`.
 - **Secrets:** add `extra_deny` rules for the commands that print secrets, and `requires.cli` for the CLIs your work needs. Machine-only values (URLs, IDs, a vault address) go in the org's `CLAUDE.local.md` or `.claude/settings.local.json`, which are never versioned.
 - **Your own stage or skill:** put it in `<org folder>/.claude/skills/`, and name it in `stages` (the contract is in `docs/contracts/stage.md`).

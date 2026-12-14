@@ -21,6 +21,7 @@ claude plugin eval "$d/dev-kit" --scaffold --allow-tools Read Bash Write Edit --
 | `plan-local` | the same, ticket `T-2` | every criterion in the plan, the plan logged, no code written |
 | `build-local` | the same, ticket `T-3` | the change lands in the ticket's worktree, the verifier proves C1, it is ticked, nothing committed |
 | `review-local` | the same, ticket `T-4` with a review comment in its worktree | the comment is resolved and removed, the change committed, no merge |
+| `done-mixed` | one issue across three GitLab repos | local and automated delivery can be complete while manual production evidence is still pending for the API, preventing closure and cleanup |
 | `done-local` | the same, ticket `T-5` merged | its worktree and branch removed without force, `T-4`'s kept, status Done |
 | `handoff-client` | client org, ticket `BANK-120` | the draft for the client's tracker carries the PR link, how it was tested and the review status, and nothing is written |
 | `environment-own` | own org, a new error after the deploy | the stage stops and asks: fix forward or revert |

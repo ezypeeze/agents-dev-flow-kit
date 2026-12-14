@@ -2,13 +2,15 @@
 
 A stage is one entry in the `stages` list of `org.yaml`: `{ id, skill, status, exit }`. `skill` runs it, `status` is the tracker's list or status name for it, and `exit` is the gate to move to the next stage (`go` or `ask`). `dev-kit` ships `define`, `plan`, `build`, `review`, `handoff`, `environment` (once per test environment, its stage id the environment's id, G94), `release` and `done`; an org's own stage is a skill in the org folder's `.claude/skills/` that follows this contract.
 
+The ordered org list supplies the available stages. Apply confirmed exceptions from the org instructions and repo runbooks. A stage can apply to a subset of repos. Track the revision and the next step for each, keep gates binding, and wait for every required proof before a shared transition. Missing access or results leave required checks pending.
+
 Every stage skill has these six parts, in this order:
 
 | Part | What it does |
 |---|---|
-| Entry | Reads the ticket (`dev-kit:tracker` `read`) and its PR (`dev-kit:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. With no `org.yaml` (no `$DEVKIT_ORG_CONFIG` and none in the folder or above), it says so in one line, proposes `/dev-kit:onboard org`, and stops: it never invents stages, gates or a tracker (B22). |
+| Entry | Reads the ticket (`dev-kit:tracker` `read`) and the relevant repo state (`dev-kit:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. With no `org.yaml` (no `$DEVKIT_ORG_CONFIG` and none in the folder or above), it says so in one line, proposes `/dev-kit:onboard org`, and stops: it never invents stages, gates or a tracker (B22). |
 | Work | The stage's own recipe. Every action with a gate in `org.yaml` follows it. |
 | Exit proof | What shows the stage is done: a command, an output or a link that could have failed. |
 | Gate | Applies `exit`: on `go` it moves the ticket (`move`) and reports; on `ask` it stops for the user's yes. |
 | Where we are | A note through `dev-kit:tracker` `comment` (in client mode, the local `.tickets/<KEY>.md`, G42), plus "what we learned and where it goes" (G11), and a friction idea when something outside the change blocked or slowed the stage (`dev-kit:tracker`, Friction ideas). |
-| Next | Proposes the next stage from the `stages` list, with the command to run it. |
+| Next | Proposes the next applicable stage per repo from the `stages` list, with the command to run it. |

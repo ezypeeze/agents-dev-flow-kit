@@ -23,12 +23,14 @@ gates:                      # go: do it and report; ask: stop for the user's yes
   merge: ask
   tracker_write: ask
 git:
-  adapter: local            # github, bitbucket or local (G74)
+  adapter: auto             # discover per repo, or pin a recipe such as github, bitbucket or local
   base: main
   branch: "{type}/{ticket}-{slug}"
   merge: squash
 tracker:
-  adapter: local            # jira, trello or local
+  adapter: auto             # resolve the ticket independently, or pin jira, trello or local
+# observe: [{ adapter: auto }]  # resolve the service for each environment
+# extra_ask: ["Bash(glab mr merge *)"]  # include the actual CLI and MCP writes that must ask
 environments: []            # G76
 # wiki_org: Example         # the org's folder in $DEVKIT_WIKI and $DEVKIT_NOTES
 # knowledge:                # the team's sources, read and never written: confluence, notion or an org adapter

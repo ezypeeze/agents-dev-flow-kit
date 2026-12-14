@@ -1,21 +1,20 @@
 ---
 name: tracker
-description: Read and write the org's tickets through one contract - read, move, comment, tick a criterion, create - whatever the tracker is (Jira, Trello, local files, or an adapter the org adds). Stage skills call it by operation. Use whenever a ticket is read or written, or the user names a ticket key or card.
+description: Use when the user gives a ticket key or URL, or a stage needs to read or update work.
 ---
 
 # Tracker
 
-The contract is fixed; the adapter is the org's. Never call a tracker's tools or API any other way.
-
 `$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-kit:onboard org`, and stop: never guess a tracker, a host or a gate.
 
-1. Read the adapter: `yq '.tracker' "$DEVKIT_ORG_CONFIG"` (`adapter`, and optionally `server`, `boards`, `ideas`), plus `client` and the stages' `status` names.
-2. Read the org's own `<org folder>/.claude/adapters/tracker/<adapter>.md` when it exists, else `adapters/<adapter>.md` in this skill's folder (G98), and follow its recipe for the operation. The org folder is two levels above `$DEVKIT_ORG_CONFIG`. A ticket keeps its criteria where `tracker.criteria` says, else under the ticket template's heading.
+1. Read `tracker`, `client` and stage statuses. With `tracker.adapter: auto`, resolve an explicit ticket URL first. Otherwise use the confirmed repo or project convention and verify the key against the intended tracker. Ask when a bare number matches multiple projects or the destination for a new issue is unclear. Never infer the tracker from the Git remote. Keep the original issue URL or scoped key across all repos and stages. Use local files only for confirmed local tickets or client notes. Use a filesystem-safe, source-qualified key for ambiguous numbers in local notes and worktree paths.
+2. For a pin use its recipe. For discovery prefer a matching recipe. Look in the org's `.claude/adapters/tracker/` then this skill's `adapters/`. Without a recipe in auto mode, verify the project and issue via an authenticated read, inspect the available CLI help or MCP tools, then use the operation below. Confirm writes by reading back. Use `tracker.criteria` or the ticket's own format.
+3. For mixed flows, record per-repo progress on the original ticket or client-local note. Tick a shared criterion only after every required repo and environment has proved it. Only move a shared ticket when all applicable repos satisfy the transition. Use confirmed status mappings for this tracker. Where the tracker only supports open and closed, log intermediate stages and close only at done.
 
 | Operation | Input | Output |
 |---|---|---|
 | `read` | ticket key | title, description, criteria C1..Cn with their state, comments newest first, links (parent, child, "Needed by", "Waits for"), current stage |
-| `move` | ticket key, stage id | the new status: the stage's `status` in `org.yaml`; read the allowed transitions first, never guess a name. No `status` for the stage: show the transitions, ask, and suggest `/dev-kit:onboard org --reconfigure` |
+| `move` | ticket key, stage id | the new status: the stage's `status` in `org.yaml`; read the allowed transitions first, never guess a name. For a tracker with intermediate transitions and no mapped `status`: show the transitions, ask, and suggest `/dev-kit:onboard org --reconfigure` |
 | `comment` | ticket key, text | where it was written |
 | `tick` | ticket key, criterion id, proof | the criterion's new state; the proof is a command, output or link that could have failed, with secrets, tokens, auth headers, cookies and personal data written as `<REDACTED>` |
 | `create` | title, description, list or type, optional parent | the new key; findings outside a ticket go to `ideas`; the text names behaviour, not file paths or line numbers |
@@ -44,4 +43,4 @@ What made a stage slow or unprovable, said once so the flow gets better in any o
 
 ## Gates
 
-Writes follow the `tracker_write` gate of `org.yaml`; when it is `ask`, the adapter's write tools are ask rules (G73), so the permission prompt is the confirmation. Never paste a token or key into a command.
+Writes follow the `tracker_write` gate of `org.yaml`; when it is `ask`, obtain confirmation before writing, explicitly in the session if no native rule covers the tool. Never paste a token or key into a command.

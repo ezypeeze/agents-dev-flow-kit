@@ -68,18 +68,24 @@ answer() { # jq path in the state, question, default: asks once, then never agai
   st_set --argjson p "$1" --arg v "$ans" 'setpath($p; $v)'
 }
 adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
+  # Discovery has only the kit's plain Git and file permissions. Provider rules come from extra_ask.
+  if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then
+    echo "$KIT/shared/skills/$2/adapters/local.yaml"
+    return
+  fi
   local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/shared/skills/$2/adapters/$3.yaml; echo "$p"; }
 adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
   local f=${1%/.claude/org.yaml} o
   adapter "$f" git-host "$(yq .git.adapter "$1")"; adapter "$f" tracker "$(yq .tracker.adapter "$1")"
-  for o in $(yq '.observe // [] | .[].adapter' "$1"); do adapter "$f" observe "$o"; done
+  for o in $(yq '.observe // [] | .[].adapter | select(. != "auto")' "$1"); do adapter "$f" observe "$o"; done
   for o in $(yq '.knowledge // [] | .[].adapter' "$1"); do adapter "$f" wiki "$o"; done
 }
 valid() { # Is this org.yaml valid against the schema, with every adapter it names?
-  local y=$1 a
+  local y=$1 a missing=0
   [ -f "$y" ] && command -v check-jsonschema >/dev/null || return 1
   check-jsonschema -q --schemafile "$SCHEMA" "$y" >/dev/null 2>&1 || return 1
-  while IFS= read -r a; do [ -f "$a" ] || return 1; done < <(adapters "$y")
+  while IFS= read -r a; do [ -f "$a" ] || missing=1; done < <(adapters "$y")
+  return "$missing"
 }
 candidates() { # Onboarded org folders not yet added, then folders with two or more git repos one or two levels down.
   { find "$HOME" -maxdepth 6 \( -name Library -o -name node_modules -o \( -name '.?*' ! -name .claude \) \) -prune -o -path '*/.claude/org.yaml' -print 2>/dev/null | sed 's|/\.claude/org\.yaml$||'
@@ -181,8 +187,11 @@ V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 
 ask_rules() { # Gates x adapters (G73): the permission patterns of every action whose gate is ask.
-  local y=$1 g gh tr srv
+  local y=$1 g gh tr srv r
   gh=$(adapters "$y" | sed -n 1p); tr=$(adapters "$y" | sed -n 2p)
+  if [ "$(yq '.git.adapter == "auto" or .tracker.adapter == "auto"' "$y")" = true ]; then
+    say "$(yq .name "$y"): discovery requires extra_ask for provider writes. Confirm uncovered ask actions in the session."
+  fi
   srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] || srv=$(yq '.requires.mcp // ""' "$tr")
   for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
     r=$(yq ".actions.$g // [] | .[]" "$gh"; yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
