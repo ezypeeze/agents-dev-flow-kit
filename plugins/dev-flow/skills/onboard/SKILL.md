@@ -7,7 +7,7 @@ description: Set up an org, a project or a repo for the kit - discover repos, st
 
 Scopes: `org` (this folder is an org), `project` (a folder inside the org that groups repos), `repo` (one repo). `org --reconfigure` starts from the existing `.claude/org.yaml` and asks only what should change; when that file fails the schema (a kit release changed it), it shows the errors and fixes them first. The machine (tools, logins, tokens) belongs to `install.sh`, never to this skill.
 
-**Without asking:** read the folder, run read-only commands (remote metadata with credentials redacted, `git log`, `git branch -r`, manifests, `gh auth status`, `bkt auth status`). **Only after showing the diff and getting a yes:** write each group of files. **Never:** install anything, log in on the user's behalf, ask for or handle a token, or push (G77). The templates (`templates/`) and the schema (`org.schema.json`) are in this skill's folder.
+**Without asking:** read the folder, run read-only commands (remote metadata with credentials redacted, `git log`, `git branch -r`, manifests, `gh auth status`, `bkt auth status`). **Only after showing the diff and getting a yes:** write each group of files. **Never:** install anything, log in on the user's behalf, ask for or handle a token, or push (G77). Paths starting `../../` are relative to this skill's folder: the plugin's `templates/` and `schema/`.
 
 ## org
 
@@ -32,20 +32,20 @@ Scopes: `org` (this folder is an org), `project` (a folder inside the org that g
    - Where findings and friction ideas outside a ticket go (`ideas`; in a client org, the local `.claude/ideas.md`), and any `extra_ask` (for example `Bash(ssh *)` for a server).
    - The language of each artifact (`language`: tickets, prs, commits, code_comments, docs), as one question: all English (recommended for code, PRs and commits), tickets in the user's language and the rest English, or per artifact. Read the language the tracker's tickets, the PRs and the commit history already use, and offer that first.
 4. **Write**, one group at a time, each as a diff with a yes:
-   - `.claude/org.yaml` from `templates/org/org.yaml`; validate it with `check-jsonschema --schemafile <schema> .claude/org.yaml` and fix until it passes.
-   - `AGENTS.md` from `templates/org/AGENTS.md` (who owns the tracker, branch and PR conventions, the `bkt` context name for Bitbucket) and `CLAUDE.md` holding only `@AGENTS.md`.
+   - `.claude/org.yaml` from `../../templates/org/org.yaml`; validate it with `check-jsonschema --schemafile ../../schema/org.schema.json .claude/org.yaml` and fix until it passes.
+   - `AGENTS.md` from `../../templates/org/AGENTS.md` (who owns the tracker, branch and PR conventions, the `bkt` context name for Bitbucket) and `CLAUDE.md` holding only `@AGENTS.md`.
    - `.mcp.json`.
-   - `.claude/templates/ticket.md`, `pr.md` and `commit.md` from `templates/org/templates/`, written in each artifact's language (headings included) and fitted to the org: the tracker's fields, how criteria are proved in its stacks, the release and rollback story of its environments. Skip `pr.md` in repos that already carry a PR template; in a client org skip `ticket.md`, since tickets follow the client's format.
+   - `.claude/templates/ticket.md`, `pr.md` and `commit.md` from `../../templates/org/templates/`, written in each artifact's language (headings included) and fitted to the org: the tracker's fields, how criteria are proved in its stacks, the release and rollback story of its environments. Skip `pr.md` in repos that already carry a PR template; in a client org skip `ticket.md`, since tickets follow the client's format.
    - `CLAUDE.local.md` for what must stay on the machine: tracker site and IDs, accounts, reviewers, URLs, dashboards. It is never versioned.
    - CLI context the org's work needs (a vault address, a cloud profile or project, a cluster context name): as `env` in `.claude/settings.local.json`, never versioned; never a token.
    - For each of git, tracker and observe, preserve pins on reconfigure unless the user approves a change. Prefer an existing recipe for a uniform setup. Use `adapter: auto` for mixed tools or when no recipe exists. List actual CLIs under `requires.cli`. Include concrete CLI and MCP permission patterns for every discovered ask operation in `extra_ask`, preserving coverage when changing a pin. Check them after installation. An uncovered ask requires an explicit yes in the session.
    - Offer a custom recipe only for special behaviour. Knowledge sources still need one. Follow `docs/contracts/adapter.md` for the pair of files.
-   - `.gitignore` from `templates/org/gitignore` plus three lines per project, only if the user keeps the org's config in git (G79).
+   - `.gitignore` from `../../templates/org/gitignore` plus three lines per project, only if the user keeps the org's config in git (G79).
 5. **Hand back**: list what was written and what is open, then say "Leave with /exit to return to install.sh, which validates the file, asks for tokens and applies it." If this session was not opened by `install.sh`, say to run the install command from the kit's README again.
 
 ## project
 
-Write the project folder's `AGENTS.md` from `templates/project/AGENTS.md` (what the project is, how its repos relate, where its docs are) and its `CLAUDE.md` shim, after a yes; add the project's lines to the org's `.gitignore` when it exists.
+Write the project folder's `AGENTS.md` from `../../templates/project/AGENTS.md` (what the project is, how its repos relate, where its docs are) and its `CLAUDE.md` shim, after a yes; add the project's lines to the org's `.gitignore` when it exists.
 
 ## repo
 

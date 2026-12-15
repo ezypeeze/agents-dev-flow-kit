@@ -64,4 +64,6 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 - Where a fact goes: how to build, run and test a repo goes in the repo's `AGENTS.md` and `docs/references/`, and its product spec, when it keeps one (`docs/functional/`, `docs/technical/`, ADRs), stays in the repo and changes in the same PR as the code; what and why about a business or a client, and what crosses repos, goes in the wiki (skill `wiki`), which summarises a repo's spec and links to it; private notes, ideas and unconfirmed facts go in the notes; how the kit or an org works goes in a PR to the kit (skill `save-lesson`).
 - One owner per fact. Values that change never go in the wiki.
 
+This machine: `~/.config/agents-dev-flow-kit/local.md` (Codex: read it at the start of a session).
+
 @~/.config/agents-dev-flow-kit/local.md

@@ -55,7 +55,7 @@ jobs:
           cp -RL . "$RUNNER_TEMP/kit"
           cd "$RUNNER_TEMP/kit"
           claude plugin validate . --strict
-          for p in providers/claude/plugins/*/; do claude plugin validate "$p" --strict; done
+          for p in plugins/*/; do claude plugin validate "$p" --strict; done
       - name: Guard tests
         run: .github/scripts/test-guard.sh
       - name: Install tests

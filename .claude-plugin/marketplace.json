@@ -10,12 +10,12 @@
   "plugins": [
     {
       "name": "dev-flow",
-      "source": "./providers/claude/plugins/dev-flow",
+      "source": "./plugins/dev-flow",
       "description": "Ticket stages, shared skills, agents and the guard, for every session."
     },
     {
       "name": "dev-flow-client",
-      "source": "./providers/claude/plugins/dev-flow-client",
+      "source": "./plugins/dev-flow-client",
       "description": "Rules for orgs whose tracker and repos belong to a client."
     }
   ]
