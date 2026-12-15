@@ -20,6 +20,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 ## Autonomy
 
 - The org's `org.yaml` is `$DEVKIT_ORG_CONFIG` (else `.claude/org.yaml` in the session's folder or above). Its gates are binding: `go` means do it and report at the end; `ask` means stop for the user's yes.
+- An ask without a matching native permission prompt requires an explicit yes in the session before the action. Discovery grants no permission. Never switch tools to bypass a gate.
 - When the user is away or says to carry on, continue with whatever needs no money, server, secret or merge, and list at the end what only they can decide.
 - When you need the user mid-way, ask in the session and stop.
 

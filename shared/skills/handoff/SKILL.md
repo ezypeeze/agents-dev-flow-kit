@@ -1,26 +1,26 @@
 ---
 name: handoff
-description: Use in a client org when a ticket's PR is ready for the client team's review, or the user asks to hand it off or pass it to the team (in any language).
+description: Use when a change is ready for another team to review or deliver, or the user asks to hand it off or pass it to the team (in any language).
 argument-hint: "<ticket>"
 ---
 
 # Handoff
 
-Follows the six parts of every stage. Only for orgs with `client: true`: the tracker and the merge belong to the client (G42).
+Follows the six parts of every stage. Use when the next owner takes over. In client mode the tracker and merge belong to the client (G42).
 
 ## Entry
 
-- `dev-kit:tracker` `read` and `dev-kit:git-host` `status`: the PR exists and CI is green. The local ticket file holds the criteria and their proof.
+- Read the ticket via `dev-kit:tracker` and `dev-kit:git-host` `status` per repo. Require review evidence for the revision and the applicable checks. Identify the receiving team and its acceptance condition.
 
 ## Work
 
-1. Draft what the user would write on the client's tracker: a short summary, the PR link, how it was tested. Show it to the user.
-2. With the user's OK, `dev-kit:tracker` `comment` on the client's tracker and `move` the issue to the review status the client uses (the `status` of this stage in `org.yaml`). The `tracker_write` gate asks for each write.
-3. Add the client team's reviewers to the PR only if the org's `AGENTS.md` or `CLAUDE.local.md` names them.
+1. Show a short handoff with the request link or reviewed SHA, how it was tested, the proposed status and what the next owner must do.
+2. Follow `dev-kit:tracker` gates for the handoff comment and transition. For client writes show the exact text and obtain approval first. Record progress locally in client mode.
+3. Add reviewers only to hosted requests and only when instructions name them.
 
 ## Exit proof
 
-- The client's issue shows the PR link and the review status; the PR has its reviewers.
+- Record the delivered reference and receiver. If handoff ends this team's work, require the agreed acceptance evidence. A sent message alone cannot prove deployment.
 
 ## Gate
 
@@ -28,8 +28,8 @@ Follows the six parts of every stage. Only for orgs with `client: true`: the tra
 
 ## Where we are
 
-- The local ticket file (`<org folder>/.tickets/<KEY>.md`): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- The ticket note (local in client mode): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 
-- `/dev-kit:done` once the client merges; until then the ticket waits on the client.
+- Propose the next applicable stage. Wait for client integration where required. For an accepted terminal handoff propose `/dev-kit:done`.

@@ -68,11 +68,16 @@ answer() { # jq path in the state, question, default: asks once, then never agai
   st_set --argjson p "$1" --arg v "$ans" 'setpath($p; $v)'
 }
 adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
+  # Discovery has only the kit's plain Git and file permissions. Provider rules come from extra_ask.
+  if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then
+    echo "$KIT/shared/skills/$2/adapters/local.yaml"
+    return
+  fi
   local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/shared/skills/$2/adapters/$3.yaml; echo "$p"; }
 adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
   local f=${1%/.claude/org.yaml} o
   adapter "$f" git-host "$(yq .git.adapter "$1")"; adapter "$f" tracker "$(yq .tracker.adapter "$1")"
-  for o in $(yq '.observe // [] | .[].adapter' "$1"); do adapter "$f" observe "$o"; done
+  for o in $(yq '.observe // [] | .[].adapter | select(. != "auto")' "$1"); do adapter "$f" observe "$o"; done
   for o in $(yq '.knowledge // [] | .[].adapter' "$1"); do adapter "$f" wiki "$o"; done
 }
 valid() { # Is this org.yaml valid against the schema, with every adapter it names?
@@ -180,14 +185,16 @@ S() { item --arg k seed --arg p "$1" --arg c "$2"; }
 V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 
-ask_rules() { # Gates x adapters (G73): the permission patterns of every action whose gate is ask.
-  local y=$1 g gh tr srv
-  gh=$(adapters "$y" | sed -n 1p); tr=$(adapters "$y" | sed -n 2p)
-  srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] || srv=$(yq '.requires.mcp // ""' "$tr")
+ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every kit adapter's rules, so no write goes unasked (G102).
+  local y=$1 g t a srv r ghs trs
+  ghs=("$(adapters "$y" | sed -n 1p)"); trs=("$(adapters "$y" | sed -n 2p)")
+  [ "$(yq .git.adapter "$y")" = auto ] && ghs=("$KIT"/shared/skills/git-host/adapters/*.yaml)
+  [ "$(yq .tracker.adapter "$y")" = auto ] && trs=("$KIT"/shared/skills/tracker/adapters/*.yaml)
   for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
-    r=$(yq ".actions.$g // [] | .[]" "$gh"; yq ".actions.$g // [] | .[]" "$tr" | while IFS= read -r t; do
-      if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi
-    done)
+    r=$(for a in "${ghs[@]}"; do yq ".actions.$g // [] | .[]" "$a"; done
+      for a in "${trs[@]}"; do srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] && [ ${#trs[@]} -eq 1 ] || srv=$(yq '.requires.mcp // ""' "$a")
+        yq ".actions.$g // [] | .[]" "$a" | while IFS= read -r t; do if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi; done
+      done)
     if [ -n "$r" ]; then echo "$r"; else say "$(yq .name "$y"): gate $g is ask, but no adapter rule enforces it (extra_ask can)"; fi
   done
   yq '.extra_ask // [] | .[]' "$y"

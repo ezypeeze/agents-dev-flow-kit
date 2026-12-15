@@ -1,6 +1,12 @@
 # Adding an adapter (G74, G98)
 
-An adapter connects one contract (tracker, git host, observability, knowledge source) to one tool: GitLab, Azure Repos, Linear, Jira Data Center, Argo CD, Datadog, a Confluence Data Center site, and so on. Stage skills never name the tool. They ask the contract's skill for an operation, and the skill follows the adapter's recipe. A new tool is a new adapter: no skill, script or guard changes.
+For git hosts, trackers and observability, choose discovery or pin a recipe independently. A knowledge source still needs a named adapter for link and page ID matching.
+
+## Discovery
+
+Use `adapter: auto` to select tools from the repo, issue or service at runtime. Confirm the target with a read-only operation. A matching recipe can guide the agent. Otherwise use authenticated CLI help or the connected MCP tool schema. Missing access keeps the operation pending.
+
+The installer uses the kit's plain Git permission patterns and an empty tracker action list for discovery. It skips discovery entries in the observe file check. Declare the CLIs in `requires.cli` and include the actual provider rules in `extra_ask` (for example `Bash(glab mr merge *)` or the full MCP write tool name). Review these rules before switching a pin to auto because the installer prunes old managed rules. An agent must ask in session before any gated write without native coverage. A named adapter still requires its metadata file.
 
 ## Where it goes
 
@@ -9,7 +15,7 @@ An adapter connects one contract (tracker, git host, observability, knowledge so
 | Org adapter | `<org folder>/.claude/adapters/<type>/<name>.md` and `.yaml` | First choice: only this org uses it, or it is not yet proven. Versioned with the org's config (G79). |
 | Kit adapter | `shared/skills/<type>/adapters/<name>.md` and `.yaml` | When it is generic and worth sharing: a PR to the kit (`docs/SKILLS.md`). |
 
-`<type>` is `tracker`, `git-host`, `observe` or `wiki` (a knowledge source). The org's adapter wins over the kit's adapter of the same name. `org.yaml` names it like any other adapter: `git: { adapter: gitlab }`, `tracker: { adapter: linear }`, `observe: [{ adapter: argocd }]`, `knowledge: [{ adapter: confluence }]`. `install.sh` refuses an org whose adapter is missing.
+`<type>` is `tracker`, `git-host`, `observe` or `wiki` (a knowledge source). The org's adapter wins over the kit's adapter of the same name. `org.yaml` names it like any other adapter: `git: { adapter: gitlab }`, `tracker: { adapter: linear }`, `observe: [{ adapter: argocd }]`, `knowledge: [{ adapter: confluence }]`. `install.sh` rejects a missing pin.
 
 ## The two files
 
@@ -41,7 +47,7 @@ actions:                         # one key per gate; its patterns become ask rul
 ```
 
 - **`actions`:** the keys are gate names (`commit`, `push`, `pr`, `merge`, `tracker_write`, `deploy`, `release`). A read-only adapter has `actions: {}`.
-- **Gates:** `merge` is always ask (G32), so the merge pattern must catch every way the tool merges.
+- **Gates:** `merge` is always ask (G32), so include the merge commands the team uses.
 - **Tracker adapters** list MCP tool names, or `"*"` for every tool of the server.
 - **Git-host and observe adapters** list full permission rules.
 

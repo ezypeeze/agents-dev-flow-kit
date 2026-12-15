@@ -9,26 +9,27 @@ Follows the six parts of every stage. Reads `release` and the production environ
 
 ## Entry
 
-- `dev-kit:tracker` `read` for every ticket waiting for production. For each repo: `git fetch --tags`, the last semver tag on the base and the commits since (`git log <tag>..origin/<base> --oneline`). With `version: none`, the commits since the last production deploy instead, and no bump.
+- Read tickets through `dev-kit:tracker` and each repo's flow and status through `dev-kit:git-host`. Include only repos due for production. Verify earlier proofs, the approved revision and the production target. Check for an existing deployment or in-flight run before triggering anything.
+- With `version: semver-tag`, fetch tags and list commits since the last version on the base. With `version: none`, compare against the last confirmed production revision and omit the bump. If the baseline is unknown, confirm the scope before triggering.
 
 ## Work
 
-1. Per repo, list the merged changes, the tickets they close, and any criterion accepted but not yet proved in a test environment.
-2. Suggest the bump with `bump: conventional`: a `!` or `BREAKING CHANGE` is major, a `feat` minor, anything else patch. Packages are listed apart and released only when an app needs them, with the bump the user chooses.
-3. The user says yes per repo. Then `dev-kit:git-host` `release` with the bump; the `release` gate's ask rule is the confirmation, so never ask the user to type a version.
-4. Follow the release run, then get it to production by that environment's `deploy.on`, as the environment stage does (`release` needs nothing more; `workflow`, `pr` and `manual` follow their recipe there), and watch it with `dev-kit:observe` for its `watch.minutes`.
+1. Per repo, list the reviewed changes, the tickets they close, and any criterion accepted but not yet proved in a test environment.
+2. Only for semver tags, suggest the bump with `bump: conventional`: a `!` or `BREAKING CHANGE` is major, a `feat` minor, anything else patch. Packages are listed apart and released only when an app needs them, with the bump the user chooses.
+3. Ask per repo before initiating a release. For a configured workflow or tag trigger use `dev-kit:git-host` `release` and follow that run. For a manual trigger give the operator the approved revision and wait. With no separate trigger, follow the production route directly.
+4. Follow production's effective `deploy.on` as in `dev-kit:environment`, respecting the deploy gate. Track automatic delivery by its revision. When the release already deploys, verify that deployment once. Run the required production checks and any configured `dev-kit:observe` watch.
 
 ## Exit proof
 
-- A new tag per released repo, the release run green, no regression during the watch.
+- Per repo, show the version actually installed, with the matching successful run or the operator's confirmation of the revision and target. Require a tag only for semver tagging. Every required check and watch must pass. Report unknown evidence as pending.
 
 ## Gate
 
-- `release` is ask (the permission prompt). Then apply `exit` from `org.yaml`.
+- `release` is ask. Obtain explicit confirmation when there is no native prompt. Apply the stage's `exit` only with its proof.
 
 ## Where we are
 
-- `dev-kit:tracker` `comment` on each released ticket: the version and the health summary; `move` them on. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- Use `dev-kit:tracker` to `tick` newly proven criteria and `comment` on each released ticket: per-repo evidence and health summary. Move a ticket only when every applicable repo is ready. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 

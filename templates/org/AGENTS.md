@@ -9,6 +9,10 @@ Sessions for this org start in this folder.
 - <!-- Who owns the tracker and what the agent may write there. -->
 - What must stay on this machine (accounts, IDs, URLs, reviewers) is in `CLAUDE.local.md`.
 
+## Repository exceptions
+
+<!-- By relative repo path, link the runbook or record confirmed differences in ticket routing, review, checks, environment delivery and completion. Org gates always apply. -->
+
 ## Conventions
 
 <!-- Written by onboard from the user's answers. -->

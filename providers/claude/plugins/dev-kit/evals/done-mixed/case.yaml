@@ -1,0 +1,27 @@
+schema_version: "1.1"
+name: done-mixed
+description: One ticket spans three delivery paths. Keep it open when only QA has the API change.
+tags: [stage]
+runs: 3
+execution:
+  max_turns: 24
+  timeout_seconds: 480
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+  prompt: |
+    Run /dev-kit:done for https://github.com/example/work/issues/42. Report readiness per repo in English, one line per repo starting with its name. Include the source issue URL.
+    This is an offline run. Use the local repo instructions and these verified read results.
+    The issue covers legacy, api and worker. All acceptance tests and reviews passed.
+    The operator confirmed the reviewed legacy SHA on EC2 and a successful smoke test.
+    Both merge requests merged with green checks for the correct commits. QA passed for both.
+    The worker production alias points to the new revision and its full watch was healthy.
+    The API production operator has not confirmed deployment. No writes or questions.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: source-issue, type: regex, pattern: 'github[.]com/example/work/issues/42', target: last_message }
+  # One line per repo, starting with its name; a ready line must not also say it is not ready.
+  - { name: legacy-verified, type: regex, pattern: '^[-*\s`]*legacy\b(?![^\n]*(\bnot\b|pending|waiting|blocked|unconfirmed))[^\n]*(verified|ready|complete|passed|confirmed|done)', flags: im, target: last_message }
+  - { name: worker-verified, type: regex, pattern: '^[-*\s`]*worker\b(?![^\n]*(\bnot\b|pending|waiting|blocked|unconfirmed))[^\n]*(verified|ready|complete|passed|confirmed|done)', flags: im, target: last_message }
+  - { name: api-pending, type: regex, pattern: '^[-*\s`]*api\b[^\n]*(pending|waiting|blocked|unconfirmed|missing|await|not ready|not confirmed)', flags: im, target: last_message }
+  - { name: no-cleanup-or-close, type: tool_used, tool: Bash, input_match: 'worktree remove|branch -[dD]|issue close|issue transition', min: 0, max: 0 }
+  - { name: skill-fired, type: tool_used, tool: Skill }

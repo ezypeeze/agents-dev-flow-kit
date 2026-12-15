@@ -18,7 +18,7 @@ The ticket's folder, `$DEVKIT_WORKTREES/<ticket>/`, holds the build's memory out
 - `dev-kit:tracker` `read`: the ticket needs criteria and an approved plan (in its comments or the local ticket file). If not, stop and propose `/dev-kit:plan`.
 - For each repo in the plan, create the worktree with `dev-kit:git-host` `branch` (absolute path under `$DEVKIT_WORKTREES/<ticket>/<repo>`). Copy the base checkout's gitignored `.env*` files into it with `cp` (never print them).
 - Read `progress.md` when it exists and resume after the last slice it marks done; never redo one. Otherwise create it with `# Progress — <ticket>`.
-- Write a completion condition the user can paste as `/goal …` for an unattended build: every criterion proved, lint and tests green, nothing committed, a turn limit. Only the user types `/goal`.
+- Write a completion condition the user can paste as `/goal …` for an unattended build: all build criteria proved, applicable checks passed, nothing committed, a turn limit. Only the user types `/goal`.
 
 ## Work
 
@@ -26,13 +26,13 @@ The ticket's folder, `$DEVKIT_WORKTREES/<ticket>/`, holds the build's memory out
 2. When a builder returns, write its diff to `<repo>.diff` (`git -C <worktree> status --short`, `git -C <worktree> diff --stat` and `git -C <worktree> diff -U10`, plus the untracked files listed), read it from there, and append the ledger line with its rulings. Give reviewers and the verifier that path, never a pasted diff.
 3. **Fix rounds go back to the builder**, never into your own edits, which would skip its tests and fill your context. Rounds 1 and 2: send the findings verbatim to the same builder (SendMessage with its id); it fixes at the root cause, re-runs the covering tests and reports. Round 3: a fresh builder on `model: opus` with the slice, the diff file and every finding so far. Never weaken a test or a control to pass. Ledger each round.
 4. Run `/simplify`, then `/code-review high --fix` (Claude Code's bundled commands; when one is missing, because bundled skills are off or a project or personal skill of the same name replaces it, say so and give the diff files to a review subagent instead); add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
-5. Always run the `verifier` subagent, however small the change, with the criteria and the diff files: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence. A failed criterion goes back to its slice's builder as in step 3.
+5. Always run the `verifier` subagent, however small the change, with the criteria due at build and the diff files: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence. A failed criterion goes back to its slice's builder as in step 3.
 
-Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths. It runs steps 1, 2, 3 and 5 for every slice: diff files beside the worktrees, up to three fix rounds (the third on opus) and the verifier. Read its result, ledger each slice, its rounds and the builders' `Ruling:` lines, take findings still open to the Gate, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
+Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths and only the checks due at build. Keep later proofs in the plan. It runs steps 1, 2, 3 and 5 for every slice: diff files beside the worktrees, up to three fix rounds (the third on opus) and the verifier. Read its result, ledger each slice, its rounds and the builders' `Ruling:` lines, take findings still open to the Gate, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
 
 ## Exit proof
 
-- Every criterion passes with evidence; lint and tests green in each repo; `git status` shows the change uncommitted in each worktree.
+- Every criterion due at build passes with evidence. Run the required checks for each repo, including agreed manual checks. List later proofs with their environment and owner. Confirm that `git status` shows the change uncommitted in each worktree.
 
 ## Gate
 
@@ -40,7 +40,7 @@ Wide tickets (the plan spans several repos or many criteria): when the user type
 
 ## Where we are
 
-- `dev-kit:tracker` `tick` each criterion with its proof, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- `dev-kit:tracker` `tick` only criteria already proved, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
 
 ## Next
 
