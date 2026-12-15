@@ -191,6 +191,7 @@ S() { item --arg k seed --arg p "$1" --arg c "$2"; }
 V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 J() { item --arg k arr --arg f "$1" --argjson path "$2" --argjson v "$3"; } # a JSON member, such as a hook
+T() { item --arg k line --arg f "$1" --arg l "$2"; } # one line at the top of a file, such as a TOML key
 
 ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every kit adapter's rules, so no write goes unasked (G102).
   local y=$1 g t a srv r ghs trs
@@ -209,6 +210,11 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
   yq '.extra_ask // [] | .[]' "$y"
 }
 
+cxrules() { # "forbidden|prompt <rule>" lines as Codex prefix rules (G106): a deny keeps only a trailing *, the guard does the
+  # rest; an ask with a * inside asks for its whole prefix, which asks more, never less.
+  sed -nE 's/^forbidden Bash\(([^*]+[^ *]) ?\*?\)$/forbidden \1/p; s/^prompt Bash\(([^*]*[^ *-])[ -]*(\*.*)?\)$/prompt \1/p' | sort -u |
+    while read -r a d; do jq -rn --arg a "$a" --arg d "$d" '"prefix_rule(pattern=\($d | split(" ") | tojson), decision=\"\($a)\")"'; done
+}
 codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot carry, where Codex reads it.
   local a d r
   item --arg k cx --arg src "$(get "$SRC" '.source.repo // .source.path')" --arg ref "$(get "$SRC" '.source.ref // ""')"
@@ -217,12 +223,8 @@ codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot 
       '"name = \(.name | tojson)\ndescription = \(.description | tojson)\ndeveloper_instructions = \($b | tojson)"')"; done
   for d in "PreToolUse:Bash|shell|exec_command:$1/plugins/dev-flow/hooks/guard.sh" "SessionStart::$1/providers/codex/session.sh"; do
     J "$CODEX/hooks.json" "[\"hooks\",\"${d%%:*}\"]" "$(jq -nc --arg m "$(cut -d: -f2 <<< "$d")" --arg c "\"${d#*:*:}\"" '{matcher: $m, hooks: [{type: "command", command: $c, timeout: 30}]}')"; done
-  # Command rules: the kit's deny and ask rules and every org's ask rules (asking more is the safe side). Codex rules
-  # are prefixes, so a rule with a * inside is left to the guard.
-  r=$({ jq -r '(.permissions.deny // [] | map("forbidden " + .)) + (.permissions.ask // [] | map("prompt " + .)) | .[]' "$KIT/providers/claude/settings/user.json"
-    for d in $(jq -r '.orgs[].folder' "$STATE"); do valid "$d/.claude/org.yaml" && ask_rules "$d/.claude/org.yaml" 2>/dev/null | sed 's/^/prompt /' || true; done; } |
-    sed -nE 's/^(forbidden|prompt) Bash\(([^*]+[^ *]) ?\*?\)$/\1 \2/p' | sort -u |
-    while read -r a d; do jq -rn --arg a "$a" --arg d "$d" '"prefix_rule(pattern=\($d | split(" ") | tojson), decision=\"\($a)\")"'; done)
+  T "$CODEX/config.toml" 'project_root_markers = [".claude/org.yaml"]' # an org folder is the project root: its AGENTS.md, .codex/ and rules apply (G106)
+  r=$(jq -r '(.permissions.deny // [] | map("forbidden " + .)) + (.permissions.ask // [] | map("prompt " + .)) | .[]' "$KIT/providers/claude/settings/user.json" | cxrules)
   F "$CODEX/rules/dev-flow.rules" "$r"
 }
 INUSE='[.wiki, .notes, (.orgs[] | .wiki, .notes)] | map(select(. != null and . != "")) | unique'
@@ -266,6 +268,13 @@ desired() {
     [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-flow-client@$NAME\"]" true
     ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
     yq '.extra_deny // [] | .[]' "$y" | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","deny"]' "$r"; done
+    if [ "$(st .codex)" = y ]; then # Codex reads these from the org folder, its project root (G106)
+      r=$({ ask_rules "$y" 2>/dev/null | sed 's/^/prompt /'; yq '.extra_deny // [] | .[]' "$y" | sed 's/^/forbidden /'; } | cxrules)
+      [ -z "$r" ] || F "$f/.codex/rules/dev-flow.rules" "$r"
+      r=$(jq -r '.mcpServers // {} | to_entries[] | "[mcp_servers.\(.key | tojson)]", (.value | if .url then "url = \(.url | tojson)"
+        else "command = \(.command | tojson)\nargs = \(.args // [] | tojson)" end), ""' "$f/.mcp.json" 2>/dev/null || true)
+      [ -z "$r" ] || F "$f/.codex/config.toml" "# Written by install.sh from .mcp.json (G106): this org's MCP servers for Codex."$'\n'"$r"
+    fi
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
       while IFS= read -r r; do item --arg k mcp --arg dir "$f" --argjson m "$r"; done
   done
@@ -284,6 +293,7 @@ ok() { # Is the item true on disk right now?
     json) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" 'getpath($i.path) == $i.v' "$p" >/dev/null ;;
     arr) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" '(getpath($i.path) // []) | index([$i.v]) != null' "$p" >/dev/null ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp get "$(get "$i" .m.name)") >/dev/null 2>&1 ;;
+    line) grep -qxF -- "$(get "$i" .l)" "$(get "$i" .f)" 2>/dev/null ;;
     cx) [ -n "$(cxclone)" ] && grep -qF "[plugins.\"dev-flow@$NAME\"]" "$CODEX/config.toml" 2>/dev/null ;; # codex plugin list fetches remote catalogs
   esac
 }
@@ -331,6 +341,9 @@ apply() {
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
     mcp) add_mcp "$i" ;;
+    line) p=$(get "$i" .f); ref=$(get "$i" .l); mkdir -p "$(dirname "$p")"
+      if grep -q "^${ref%% *} " "$p" 2>/dev/null; then say "$p already sets ${ref%% *}: left as it is"
+      else { echo "$ref"; cat "$p" 2>/dev/null || true; } > "$p.tmp" && mv "$p.tmp" "$p"; fi ;;
     cx) mkdir -p "$CODEX"; { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
       say "Codex: trust the kit's hooks once in /hooks" ;;
   esac
@@ -349,6 +362,7 @@ remove() { # Undoes an item only if it is still what the kit made, then restores
     arr) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) then setpath($i.path; getpath($i.path) - [$i.v]) else . end | prune($i.path)' ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp remove -s local "$(get "$i" .m.name)") >/dev/null 2>&1 ||
       say "remove the local MCP $(get "$i" .m.name) by hand" ;;
+    line) p=$(get "$i" .f); [ ! -f "$p" ] || { grep -vxF -- "$(get "$i" .l)" "$p" > "$p.tmp" || true; mv "$p.tmp" "$p"; } ;;
     cx) codex plugin remove "dev-flow@$NAME" >/dev/null 2>&1; codex plugin marketplace remove "$NAME" >/dev/null 2>&1 || true ;;
   esac
   if [ -n "${p:-}" ] && [ -f "$p" ] && [ "$(jq -c . "$p" 2>/dev/null)" = "{}" ]; then rm "$p"; fi

@@ -24,6 +24,8 @@ jobs:
       CHECK_JSONSCHEMA_VERSION: 0.40.0
       # renovate: datasource=npm depName=@anthropic-ai/claude-code
       CLAUDE_CODE_VERSION: 2.1.339
+      # renovate: datasource=npm depName=@openai/codex
+      CODEX_VERSION: 0.177.4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +43,7 @@ jobs:
           echo "${ACTIONLINT_SHA256}  actionlint.tgz" | sha256sum -c -
           tar -xzf actionlint.tgz -C bin actionlint
           pipx install "check-jsonschema==${CHECK_JSONSCHEMA_VERSION}"
-          npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Check
         env:
@@ -60,5 +62,7 @@ jobs:
         run: .github/scripts/test-guard.sh
       - name: Install tests
         run: .github/scripts/test-install.sh
+      - name: Codex tests
+        run: .github/scripts/test-codex.sh
       - name: Workflow tests
         run: node .github/scripts/test-wide-build.mjs

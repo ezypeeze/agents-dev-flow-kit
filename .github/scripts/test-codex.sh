@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# The kit in the real Codex, offline and with no login (G104, G106): the plugin's skills load, an org folder is the
+# project root, and the rules the installer writes mean to Codex's policy engine what they mean to Claude Code.
+set -uo pipefail
+src=$(cd "$(dirname "$0")/../.." && pwd)
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$t/kit"
+export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude CODEX_HOME=$t/sandbox/.codex HERDR_APP_HOME=$t/none
+fail() { echo "codex test: $*"; exit 1; }
+o=$HOME/org && mkdir -p "$o/.claude" "$o/repo/src" "$XDG_CONFIG_HOME/agents-dev-flow-kit" && git init -q "$o/repo" && echo ORG-MARK > "$o/AGENTS.md"
+cp "$t/kit/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
+echo '{"mcpServers":{"tracker":{"type":"http","url":"https://mcp.example.com/mcp"}}}' > "$o/.mcp.json"
+jq -n --arg f "$o" '{orgs: {solo: {folder: $f, worktrees: ($f + "/.wt"), git: "n"}}, codex: "y", managed: [], backups: {}}' > "$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json"
+"$t/kit/install.sh" < /dev/null > "$t/out.log" 2>&1 || { cat "$t/out.log"; fail "the install failed"; }
+(cd "$o/repo/src" && codex debug prompt-input hi 2>/dev/null) > "$t/prompt.txt"
+n=$(grep -o 'dev-flow:[a-z-]*' "$t/prompt.txt" | sort -u | wc -l); k=$(find "$t/kit/plugins/dev-flow/skills" -mindepth 1 -maxdepth 1 -type d | wc -l)
+[ "$n" -eq "$k" ] || { cat "$t/out.log"; fail "Codex loads $n of the plugin's $k skills"; }
+grep -q ORG-MARK "$t/prompt.txt" || fail "a session in an org's repo does not get the org's AGENTS.md"
+pol() { codex execpolicy check --rules "$1" -- "${@:2}" | jq -r '.decision // "allow"'; }
+[ "$(pol "$o/.codex/rules/dev-flow.rules" gh pr merge 7)" = prompt ] || fail "an org's merge does not ask in Codex"
+[ "$(pol "$o/.codex/rules/dev-flow.rules" gh pr view 7)" = allow ] || fail "an org's rules ask for a read"
+[ "$(pol "$CODEX_HOME/rules/dev-flow.rules" rm -rf build)" = prompt ] || fail "the kit's ask rules do not reach Codex"
+python3 -c 'import sys, tomllib; assert tomllib.load(open(sys.argv[1], "rb"))["mcp_servers"]["tracker"]["url"]' "$o/.codex/config.toml" ||
+  fail "the org's MCP servers are not in its Codex config"
+echo "codex tests: passed"
