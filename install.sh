@@ -331,7 +331,7 @@ apply() {
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
     mcp) add_mcp "$i" ;;
-    cx) { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
+    cx) mkdir -p "$CODEX"; { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
       say "Codex: trust the kit's hooks once in /hooks" ;;
   esac
   return 0
@@ -372,7 +372,7 @@ if [ "$MODE" != --uninstall ]; then
     answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
   fi
   if command -v codex >/dev/null; then
-    answer '["codex"]' "Set up Codex too (the plugin, global rules, agents, guard and command rules)? (y/n)" y
+    answer '["codex"]' "Set up Codex too (the plugin, agents, guard, session hook and command rules)? (y/n)" y
   fi
   if [ ! -f "$SDIR/local.md" ]; then
     if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))
