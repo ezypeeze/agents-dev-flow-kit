@@ -9,6 +9,8 @@ Scopes: `org` (this folder is an org), `project` (a folder inside the org that g
 
 **Without asking:** read the folder, run read-only commands (remote metadata with credentials redacted, `git log`, `git branch -r`, manifests, `gh auth status`, `bkt auth status`). **Only after showing the diff and getting a yes:** write each group of files. **Never:** install anything, log in on the user's behalf, ask for or handle a token, or push (G77). Paths starting `../../` are relative to this skill's folder: the plugin's `templates/` and `schema/`.
 
+**Start from what exists (every scope).** A folder often has work done before: the kit's files from an earlier onboard, a draft folder the user points to, or another tool's setup (an `AGENTS.md` or `CLAUDE.md`, `.mcp.json`, `.cursor/` or `.codex/` rules, PR and ticket templates, a runbook). Read them first. A fact they state is an answer: do not ask it again, only confirm it in the findings table when it conflicts with what discovery sees. When a file already exists, change it in place: keep its content, structure and language, and propose only the lines that are missing, wrong or point at a tool that is gone (a removed CLI, hook or path); never replace it with the template. Show those edits as a diff. Content that belongs elsewhere (a machine value in a versioned file, a client fact in a shared place) is moved, never dropped.
+
 ## org
 
 1. **Discover**, and show the findings as one short table before any question:

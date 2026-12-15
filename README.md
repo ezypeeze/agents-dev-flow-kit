@@ -19,7 +19,7 @@ You need Claude Code or Codex (or both), `git`, `jq` and `yq` v4 ([mikefarah/yq]
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ezypeeze/agents-dev-flow-kit/main/install.sh)"
 ```
 
-The command adds the marketplace to Claude Code (or to Codex when Claude Code is not installed) and runs the installer from the copy the agent keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/agents-dev-flow-kit` before `bash`. The installer then:
+The command adds the marketplace to Claude Code (or to Codex when Claude Code is not installed) and runs the installer from the copy the agent keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/agents-dev-flow-kit` before `bash`; `DEVFLOW_REF=<branch or tag>` installs that branch or tag (for example to try `develop`), and the installer keeps it until it runs with `DEVFLOW_REF=` (empty). The installer then:
 
 1. checks your tools;
 2. enables the `dev-flow` plugin and links the global rules;
