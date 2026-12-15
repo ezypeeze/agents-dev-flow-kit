@@ -8,7 +8,7 @@ mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -
 export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none CODEX_HOME=$t/sandbox/.codex
 # A stand-in codex (G104) that records its calls; the user's own hook must survive the kit's.
 mkdir -p "$t/bin" "$CODEX_HOME" && export PATH=$t/bin:$PATH && echo '{"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' > "$CODEX_HOME/hooks.json"
-printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
+printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin marketplace add"*) printf "[marketplaces.agents-dev-flow-kit]\\nsource = \"%%s\"\\nref = \"%%s\"\\n" "$4" "${6:-}" > "$c" ;; "plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
 s=$CLAUDE_CONFIG_DIR/settings.json
 mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s" && echo '# mine' > "$CLAUDE_CONFIG_DIR/CLAUDE.md"
 fail() { echo "install test: $*"; exit 1; }
@@ -64,4 +64,14 @@ i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
 jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$CODEX_HOME/hooks.json" > /dev/null && [ ! -e "$CODEX_HOME/config.toml" ] &&
   [ ! -e "$CODEX_HOME/rules/dev-flow.rules" ] || fail "--uninstall did not undo Codex"
+# The README's one command, run inside a clone with no DEVFLOW_REF (G107): it takes the published kit, on the branch the state
+# remembers, though this stand-in claude, like the real one, refuses a source its settings do not name.
+mkdir -p "$t/b2" "${st%/*}" "$CLAUDE_CONFIG_DIR/plugins" "$t/pub" && echo 'echo "published $*"' > "$t/pub/install.sh"; m='.extraKnownMarketplaces["agents-dev-flow-kit"]'
+printf '#!/usr/bin/env bash\n[ "$4" = "o/k#next" ] && jq -e '\''%s.source.ref == "next" and %s.autoUpdate'\'' "$CLAUDE_CONFIG_DIR/settings.json" >/dev/null && echo "{\\"agents-dev-flow-kit\\":{\\"installLocation\\":\\"%s\\"}}" > "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json"\n' "$m" "$m" "$t/pub" > "$t/b2/claude" && chmod +x "$t/b2/claude"
+echo '{"orgs":{},"managed":[],"backups":{},"ref":"next"}' > "$st"; jq "$m"' = {source: {source: "github", repo: "o/k", ref: "old"}, autoUpdate: true}' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
+one() { (cd "$t/kit" && PATH=$1:$PATH DEVFLOW_REPO=o/k bash -c "$(cat install.sh)" < /dev/null > "$t/out.log" 2>&1); grep -q "^published" "$t/out.log" || { cat "$t/out.log"; fail "the one command did not switch branch ($2)"; }; }
+one "$t/b2" "Claude Code"
+# A working clone keeps its pre-commit hook when the installer later runs from another copy (G107).
+git init -q "$t/kit" && i && cp -R "$t/kit" "$t/kit2" && rm -rf "$t/kit2/.git" && "$t/kit2/install.sh" < /dev/null > "$t/out.log" 2>&1
+[ -L "$t/kit/.git/hooks/pre-commit" ] || { cat "$t/out.log"; fail "a run from another copy removed the clone's pre-commit hook"; }
 echo "install tests: passed"

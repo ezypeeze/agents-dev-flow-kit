@@ -8,7 +8,7 @@
 set -euo pipefail
 
 NAME=agents-dev-flow-kit
-KIT=$(cd "$(dirname "$0")" && pwd -P)
+KIT=""; [ -z "${BASH_SOURCE[0]:-}" ] || KIT=$(cd "$(dirname "$0")" && pwd -P) # empty from bash -c, even inside a clone (G107)
 CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
 STATE=$SDIR/state.json
@@ -23,6 +23,7 @@ die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "  $*" >&2; }
 case $MODE in --apply | --check | --uninstall) ;; *) die "unknown option $MODE (see the top of this file)" ;; esac
 cxclone() { codex plugin marketplace list --json 2>/dev/null | jq -r --arg n "$NAME" '.marketplaces[] | select(.name == $n) | .root' || true; }
+cxsrc() { awk -v h="[marketplaces.$NAME]" '/^\[/ { f = ($0 == h) } f && /^(source|ref) = / { gsub(/"/, "", $3); a[$1] = $3 } END { print a["source"] " " a["ref"] }' "$CODEX/config.toml" 2>/dev/null || true; }
 clone() { jq -r --arg n "$NAME" '.[$n].installLocation // empty' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/known_marketplaces.json" 2>/dev/null || true; }
 prompt() { # question, default: one line from the user, or the default when there is no input
   local a; printf '%s [%s] ' "$1" "$2" >&2; read -r a || a=""; echo "${a:-$2}"; }
@@ -47,8 +48,16 @@ yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mike
 tools $(command -v codex >/dev/null || echo claude) gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
-  if command -v claude >/dev/null; then claude plugin marketplace add "$REPO${DEVFLOW_REF:+#$DEVFLOW_REF}" >&2 && r=$(clone) || die "could not add the marketplace"
-  elif command -v codex >/dev/null; then codex plugin marketplace add "$REPO" ${DEVFLOW_REF:+--ref "$DEVFLOW_REF"} >&2 && r=$(cxclone) || die "could not add the marketplace"
+  ref=${DEVFLOW_REF-$(jq -r '.ref // empty' "$STATE" 2>/dev/null || true)} us=$CONF/settings.json old="" # no DEVFLOW_REF: the branch kept from before
+  if command -v claude >/dev/null; then # it refuses a source other than the one its settings name, so that entry changes first (G107)
+    if jq -e --arg n "$NAME" '.extraKnownMarketplaces[$n].source.source == "github"' "$us" >/dev/null 2>&1; then
+      old=$(cat "$us"); new=$(jq --arg n "$NAME" --arg r "$REPO" --arg f "$ref" '.extraKnownMarketplaces[$n].source = {source: "github", repo: $r} + if $f != "" then {ref: $f} else {} end' "$us"); echo "$new" > "$us"
+    fi
+    claude plugin marketplace add "$REPO${ref:+#$ref}" >&2 && r=$(clone) || { [ -z "$old" ] || echo "$old" > "$us"; die "could not add the marketplace"; }
+  elif command -v codex >/dev/null; then
+    cxadd() { codex plugin marketplace add "$REPO" ${ref:+--ref "$ref"} >&2; }
+    cxadd || { [ -n "$(cxclone)" ] && codex plugin marketplace remove "$NAME" >&2 && cxadd; } || die "could not add the marketplace" # another branch: remove first
+    r=$(cxclone)
   else die "install Claude Code (https://code.claude.com/docs) or Codex first"; fi
   exec bash "$r/install.sh" "$@"
 fi
@@ -230,7 +239,7 @@ codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot 
 INUSE='[.wiki, .notes, (.orgs[] | .wiki, .notes)] | map(select(. != null and . != "")) | unique'
 desired() {
   [ "$MODE" = --uninstall ] && return 0
-  local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
+  local us=$CONF/settings.json root=$KIT kind r o f y sl d ign cxr; cxr=$(cxclone)
   # Links point into the marketplace clone Claude Code keeps updated, once it exists (G52).
   r=$(clone); [ -d "$r/.claude-plugin" ] && root=$r
   [ -n "$(st .wiki)" ] && V "$us" '["env","DEVFLOW_WIKI"]' "$(str "$(st .wiki)")"
@@ -241,7 +250,9 @@ desired() {
     jq -r ".permissions.$kind // [] | .[]" "$KIT/providers/claude/settings/user.json" |
       while IFS= read -r r; do A "$us" "[\"permissions\",\"$kind\"]" "$r"; done
   done
-  [ -d "$KIT/.git" ] && L "$KIT/.git/hooks/pre-commit" "$KIT/.githooks/pre-commit"
+  # The pre-commit hook of each working clone the kit ran from, kept when it runs from another copy; none in an agent's own clone (G107).
+  { echo "$KIT"; jq -r '.managed[] | select(.k == "link") | .p | select(endswith("/.git/hooks/pre-commit")) | sub("/.git/hooks/pre-commit$"; "")' "$STATE"; } | sort -u |
+    while IFS= read -r d; do [ ! "$d" -ef "$r" ] && [ ! "$d" -ef "$cxr" ] && [ -d "$d/.git" ] && L "$d/.git/hooks/pre-commit" "$d/.githooks/pre-commit"; done || true
   [ "$(st .codex)" = y ] && codex_items "$root"
   # Herdr (optional, G70): each mod folder and layout linked into Herdr's home, where Herdr looks for them.
   if [ "$(st .herdr)" = y ] && [ -d "$HERDR" ]; then
@@ -294,7 +305,7 @@ ok() { # Is the item true on disk right now?
     arr) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" '(getpath($i.path) // []) | index([$i.v]) != null' "$p" >/dev/null ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp get "$(get "$i" .m.name)") >/dev/null 2>&1 ;;
     line) grep -qxF -- "$(get "$i" .l)" "$(get "$i" .f)" 2>/dev/null ;;
-    cx) [ -n "$(cxclone)" ] && grep -qF "[plugins.\"dev-flow@$NAME\"]" "$CODEX/config.toml" 2>/dev/null ;; # codex plugin list fetches remote catalogs
+    cx) [ -n "$(cxclone)" ] && [[ "$(cxsrc)" == *"$(get "$i" .src)"*" $(get "$i" .ref)" ]] && grep -qF "[plugins.\"dev-flow@$NAME\"]" "$CODEX/config.toml" 2>/dev/null ;; # codex plugin list fetches remote catalogs
   esac
 }
 
@@ -344,7 +355,8 @@ apply() {
     line) p=$(get "$i" .f); ref=$(get "$i" .l); mkdir -p "$(dirname "$p")"
       if grep -q "^${ref%% *} " "$p" 2>/dev/null; then say "$p already sets ${ref%% *}: left as it is"
       else { echo "$ref"; cat "$p" 2>/dev/null || true; } > "$p.tmp" && mv "$p.tmp" "$p"; fi ;;
-    cx) mkdir -p "$CODEX"; { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
+    cx) mkdir -p "$CODEX"; [ -z "$(cxclone)" ] || [[ "$(cxsrc)" == *"$(get "$i" .src)"*" $ref" ]] || codex plugin marketplace remove "$NAME" >/dev/null # another source or branch
+      { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
       say "Codex: trust the kit's hooks once in /hooks" ;;
   esac
   return 0
@@ -400,6 +412,7 @@ desired > "$DES"
 while IFS= read -r i <&3; do
   [ -n "$i" ] || continue
   grep -qxF -- "$i" "$DES" && continue
+  [[ $i == *'"k":"cx"'* ]] && grep -q '"k":"cx"' "$DES" && continue # replaced in one step by apply: this may be the copy that runs (G107)
   CHANGES=$((CHANGES + 1)); say "remove: $(desc "$i")"
   [ "$MODE" = --check ] || remove "$i"
 done 3< <(jq -c '.managed[]' "$STATE")
