@@ -142,6 +142,25 @@ git_store() { # A synced folder (Drive, iCloud, Dropbox, OneDrive) keeps its his
   mkdir -p "$1" "$SDIR/git" && git init -q ${g[@]+"${g[@]}"} "$1" &&
     { git -C "$1" add -A && git -C "$1" commit -qm "Start the history" 2>/dev/null || say "$1: in git; commit its current state once git knows who you are"; }
 }
+stages() { # org, org.yaml: stages that name this kit's old name (G103) change after a yes; a skill of the kit that is not there is said
+  local y=$2 new n; new=$(sed -E "s/(skill['\"]?: *['\"]?)dev-kit:/\1dev-flow:/g" "$y")
+  if [ "$new" != "$(cat "$y")" ]; then
+    say "$1: its stages name skills by the kit's old name, dev-kit, so they do not load:"; diff "$y" <(echo "$new") >&2 || true
+    if [ "$MODE" = --check ]; then CHANGES=$((CHANGES + 1)); elif [ "$(prompt "Change them in $y? (y/n)" n)" = y ]; then echo "$new" > "$y"; fi
+  fi
+  for n in $(yq '.stages[].skill | select(test("^dev-flow(-client)?:"))' "$y"); do [ -f "$KIT/plugins/${n%%:*}/skills/${n#*:}/SKILL.md" ] || say "$1: a stage names $n, which this kit does not have"; done
+}
+first_commit() { # org, folder: its own repo starts with a commit (G79), only with an identity the user set and nothing secret
+  local why="" g=(git -C "$2"); [ -e "$2/.git" ] && ! "${g[@]}" rev-parse -q --verify HEAD >/dev/null || return 0
+  if [ -z "$("${g[@]}" config user.name)" ] || [ -z "$("${g[@]}" config user.email)" ]; then
+    say "$1: the git repo of its config has no commit yet. Set who commits there (git -C \"$2\" config user.name and user.email), then run install.sh again"; return 0; fi
+  CHANGES=$((CHANGES + 1)); say "apply: first commit of the config of $1 in $2"; [ "$MODE" = --apply ] || return 0
+  "${g[@]}" add -A
+  if "${g[@]}" ls-files -s | grep -q ^160000; then why="it would add a repo inside the org: ignore it in .gitignore"
+  elif ! command -v gitleaks >/dev/null || ! (cd "$2" && gitleaks git --staged --no-banner >/dev/null 2>&1); then why="gitleaks is missing or found a secret (git add -A, then gitleaks git --staged -v)"
+  elif ! "${g[@]}" commit -qm "Start the history of the org's config" >&2; then why="git commit failed"; fi
+  [ -z "$why" ] || { "${g[@]}" rm -rqf --cached . >/dev/null; say "$1: no first commit: $why"; }
+}
 orgs() {
   local o q f k
   answer '["wiki"]' "Wiki folder, DEVFLOW_WIKI (empty for none):" ""
@@ -178,6 +197,7 @@ orgs() {
         continue
       fi
     fi
+    stages "$o" "$f/.claude/org.yaml"
     answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
     answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
     # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
@@ -418,9 +438,13 @@ while IFS= read -r i <&3; do
 done 3< <(jq -c '.managed[]' "$STATE")
 while IFS= read -r i <&3; do
   ok "$i" && continue
+  o=$(get "$i" .org); [ -z "$o" ] || [ -d "$(st ".orgs[\"$o\"].folder")" ] || continue # a vanished org folder is never recreated (G100)
   CHANGES=$((CHANGES + 1)); say "apply: $(desc "$i")"
   [ "$MODE" = --check ] || apply "$i"
 done 3< "$DES"
+[ "$MODE" = --uninstall ] || for o in $(jq -r '.orgs | to_entries[] | select(.value.git == "y") | .key' "$STATE"); do
+  f=$(st ".orgs[\"$o\"].folder"); if valid "$f/.claude/org.yaml"; then first_commit "$o" "$f"; fi
+done
 
 # What changed in the kit since this machine last applied it (G66).
 total=$(grep -c '^[-*] ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog) # empty on a first install
