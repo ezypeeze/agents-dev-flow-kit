@@ -2,6 +2,7 @@
 # one release PR open with the next version in every plugin.json and the marketplace, and CHANGELOG.md; merging
 # it tags vX.Y.Z and publishes the GitHub release. KIT_BOT_TOKEN (see renovate.yml) opens that PR, so its checks
 # start like any other PR's, with no approval to click and no dispatch step.
+# After a release, a PR takes main back into develop and merges itself, with a merge commit, once its checks pass (G109).
 name: release
 on:
   push:
@@ -16,8 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ secrets.KIT_BOT_TOKEN }}
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
+      # From its own branch, not main: a conflict is solved there, and the branch is deleted after the merge.
+      - name: Take main back into develop
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.KIT_BOT_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          set -euo pipefail
+          branch="chore/sync-main-after-$TAG"
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$SHA" --silent
+          url=$(gh pr create --base develop --head "$branch" --title "chore: merge main back into develop after $TAG" \
+            --body "Opened by release.yml after $TAG (G109). Merge it with a merge commit, never a squash: a squash brings the conflicts back at the next release.")
+          gh pr merge "$url" --auto --merge
