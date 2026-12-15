@@ -1,5 +1,5 @@
 {
-  "description": "The guard (G10) and the changelog line at session start (G66).",
+  "description": "The guard (G10); at session start, the global rules and the user's local notes (G105) and the changelog line (G66).",
   "hooks": {
     "PreToolUse": [
       {
@@ -9,7 +9,10 @@
     ],
     "SessionStart": [
       {
-        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/changelog.sh\"", "timeout": 10 }]
+        "hooks": [
+          { "type": "command", "command": "cat \"${CLAUDE_PLUGIN_ROOT}/rules.md\" \"${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit/local.md\" 2>/dev/null; true", "timeout": 10 },
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/changelog.sh\"", "timeout": 10 }
+        ]
       }
     ]
   }

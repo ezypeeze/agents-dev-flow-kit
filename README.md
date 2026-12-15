@@ -33,8 +33,8 @@ The command adds the marketplace to Claude Code (or to Codex when Claude Code is
 When Codex is installed, the installer asks once whether to set it up too. It then:
 
 - installs the same `dev-flow` plugin with `codex plugin`, so the skills are `$dev-flow:define`, `$dev-flow:onboard` and so on;
-- links the global rules to `~/.codex/AGENTS.md` and writes the agents as `~/.codex/agents/*.toml`;
-- adds the guard and a session-start hook to `~/.codex/hooks.json` (trust them once in `/hooks`); the hook tells each session the org's instructions, the client rules and the `DEVFLOW_` values, which Codex has no per-folder setting for;
+- writes the agents as `~/.codex/agents/*.toml`;
+- adds the guard and a session-start hook to `~/.codex/hooks.json` (trust them once in `/hooks`); the hook tells each session the global rules, the org's instructions, the client rules and the `DEVFLOW_` values, which Codex has no per-folder setting for;
 - writes `~/.codex/rules/dev-flow.rules`: the kit's deny and ask rules, and every org's ask rules (gates), as command prefixes.
 
 Codex differs in three ways: its rules are prefixes, so a rule with a wildcard in the middle is the guard's job; the ask rules of every org apply in every folder (asking more, never less); and an org's local MCP servers are set up for Claude Code only (add them to Codex with `codex mcp add`). Workflows and evals are Claude Code only.
@@ -94,9 +94,8 @@ The kit should fit an org that works differently, through data and adapters, wit
 
 | Path | What it holds |
 |---|---|
-| `plugins/dev-flow/` | The plugin both agents install: skills, agents, hooks (the guard), the `org.yaml` schema, the templates onboard starts from, evals and workflows |
+| `plugins/dev-flow/` | The plugin both agents install: the global rules (`rules.md`), skills, agents, hooks (the guard), the `org.yaml` schema, the templates onboard starts from, evals and workflows |
 | `plugins/dev-flow-client/` | The client rules, enabled in a client org |
-| `shared/global/` | The global rules, linked to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` |
 | `providers/claude/`, `providers/codex/` | What one agent needs beyond the plugin: Claude Code's user settings; Codex's session hook |
 | `herdr/` | Optional mods for the Herdr terminal |
 | `docs/` | Decisions (`DECISIONS.md`), the build plan, how to change a skill (`SKILLS.md`), and the tracker, git-host, stage and adapter contracts |

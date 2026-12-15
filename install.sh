@@ -203,6 +203,8 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
         yq ".actions.$g // [] | .[]" "$a" | while IFS= read -r t; do if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi; done
       done)
     if [ -n "$r" ]; then echo "$r"; else say "$(yq .name "$y"): gate $g is ask, but no adapter rule enforces it (extra_ask can)"; fi
+    for srv in $(sed -n 's/^mcp__\(.*\)__[^_].*/\1/p' <<< "$r" | sort -u); do jq -e --arg s "$srv" '.mcpServers[$s]' "${y%/.claude/org.yaml}/.mcp.json" >/dev/null 2>&1 ||
+      [ -n "$(yq ".local_mcp // [] | .[] | select(.name == \"$srv\")" "$y")" ] || say "$(yq .name "$y"): ask rules name the MCP server $srv, which is not in .mcp.json or local_mcp (set tracker.server)"; done
   done
   yq '.extra_ask // [] | .[]' "$y"
 }
@@ -210,7 +212,6 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
 codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot carry, where Codex reads it.
   local a d r
   item --arg k cx --arg src "$(get "$SRC" '.source.repo // .source.path')" --arg ref "$(get "$SRC" '.source.ref // ""')"
-  L "$CODEX/AGENTS.md" "$1/shared/global/AGENTS.md"
   for a in "$1"/plugins/dev-flow/agents/*.md; do
     F "$CODEX/agents/$(basename "$a" .md).toml" "$(yq --front-matter=extract -o=json . "$a" | jq -r --arg b "$(awk 'f >= 2; /^---$/ { f++ }' "$a")" \
       '"name = \(.name | tojson)\ndescription = \(.description | tojson)\ndeveloper_instructions = \($b | tojson)"')"; done
@@ -238,7 +239,6 @@ desired() {
     jq -r ".permissions.$kind // [] | .[]" "$KIT/providers/claude/settings/user.json" |
       while IFS= read -r r; do A "$us" "[\"permissions\",\"$kind\"]" "$r"; done
   done
-  L "$CONF/CLAUDE.md" "$root/shared/global/AGENTS.md"
   [ -d "$KIT/.git" ] && L "$KIT/.git/hooks/pre-commit" "$KIT/.githooks/pre-commit"
   [ "$(st .codex)" = y ] && codex_items "$root"
   # Herdr (optional, G70): each mod folder and layout linked into Herdr's home, where Herdr looks for them.
