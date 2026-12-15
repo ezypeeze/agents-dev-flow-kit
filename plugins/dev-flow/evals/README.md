@@ -7,7 +7,7 @@ On a busy machine `claude plugin eval` may refuse with "examining the PATH direc
 Run them on a copy with the links resolved, as the marketplace cache holds the plugin (G90): the run only lets the agent read inside the plugin's own folder, and `skills` and `agents` are links out of it.
 
 ```
-d=$(mktemp -d) && rsync -aL --exclude evals/results providers/claude/plugins/dev-flow "$d"/
+d=$(mktemp -d) && rsync -aL --exclude evals/results plugins/dev-flow "$d"/
 claude plugin eval "$d/dev-flow" --scaffold --allow-tools Read Bash Write Edit --max-cost-usd 5
 claude plugin eval "$d/dev-flow" --scaffold --allow-tools Read Bash Write Edit --case onboard-local --runs 1 --ablation none
 ```

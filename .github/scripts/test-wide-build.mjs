@@ -1,7 +1,7 @@
 // Runs the wide-build workflow with stub agents (G88): fix rounds, the diff file and the verifier.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const src = fs.readFileSync(new URL('../../providers/claude/plugins/dev-flow/workflows/wide-build.js', import.meta.url), 'utf8')
+const src = fs.readFileSync(new URL('../../plugins/dev-flow/workflows/wide-build.js', import.meta.url), 'utf8')
   .replace(/^export const meta/m, 'const meta')
 const pipeline = (items, ...stages) => Promise.all(items.map(async (it, i) => { let r = it; for (const st of stages) r = await st(r, it, i); return r }))
 const args = { ticket: 'T-1', criteria: [{ id: 'C1', text: 't', proof: 'p' }], slices: [{ repo: 'api', worktree: '/w/T-1/api', change: 'c', criteria: ['C1'] }] }

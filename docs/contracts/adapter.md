@@ -13,7 +13,7 @@ The installer uses the kit's plain Git permission patterns and an empty tracker 
 | | Path | When |
 |---|---|---|
 | Org adapter | `<org folder>/.claude/adapters/<type>/<name>.md` and `.yaml` | First choice: only this org uses it, or it is not yet proven. Versioned with the org's config (G79). |
-| Kit adapter | `shared/skills/<type>/adapters/<name>.md` and `.yaml` | When it is generic and worth sharing: a PR to the kit (`docs/SKILLS.md`). |
+| Kit adapter | `plugins/dev-flow/skills/<type>/adapters/<name>.md` and `.yaml` | When it is generic and worth sharing: a PR to the kit (`docs/SKILLS.md`). |
 
 `<type>` is `tracker`, `git-host`, `observe` or `wiki` (a knowledge source). The org's adapter wins over the kit's adapter of the same name. `org.yaml` names it like any other adapter: `git: { adapter: gitlab }`, `tracker: { adapter: linear }`, `observe: [{ adapter: argocd }]`, `knowledge: [{ adapter: confluence }]`. `install.sh` rejects a missing pin.
 
@@ -22,8 +22,8 @@ The installer uses the kit's plain Git permission patterns and an empty tracker 
 **`<name>.md`: the recipe.** It has one table with a row per operation of the contract:
 - tracker: `read`, `move`, `comment`, `tick`, `create` (`tracker.md`);
 - git host: `branch`, `open-pr`, `status`, `comments`, `merge`, `deploy`, `release` (`git-host.md`);
-- observe: the signals of its report (`shared/skills/observe/SKILL.md`).
-- knowledge source: `search` and `read` (`shared/skills/wiki/SKILL.md`), read-only. Its `.yaml` adds `match`, the links it reads as regular expressions, and `id`, the form of a bare page id, so a link or an id in a note reaches the right source (G99).
+- observe: the signals of its report (`plugins/dev-flow/skills/observe/SKILL.md`).
+- knowledge source: `search` and `read` (`plugins/dev-flow/skills/wiki/SKILL.md`), read-only. Its `.yaml` adds `match`, the links it reads as regular expressions, and `id`, the form of a bare page id, so a link or an id in a note reaches the right source (G99).
 
 Above the table it says:
 - how to check the tool is ready: `<cli> auth status`, or the MCP server being connected. When it is not, the recipe tells the user what to run; it never logs in for them;
@@ -53,7 +53,7 @@ actions:                         # one key per gate; its patterns become ask rul
 
 ## Checks before using it
 
-1. `check-jsonschema --schemafile shared/schema/org.schema.json <org folder>/.claude/org.yaml` passes, and the install command from the README applies the org without "a missing adapter".
+1. `check-jsonschema --schemafile plugins/dev-flow/schema/org.schema.json <org folder>/.claude/org.yaml` passes, and the install command from the README applies the org without "a missing adapter".
 2. The org's `.claude/settings.json` holds the ask rules you expect for the gates set to `ask`.
 3. One read-only operation works in a session, such as tracker `read` or git-host `status`. Then one write behind an ask gate prompts.
 

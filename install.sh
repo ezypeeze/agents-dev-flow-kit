@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one command (G72): checks the machine, installs the kit, hands each org to Claude's onboard skill,
+# The one command (G72): checks the machine, installs the kit for Claude Code and Codex (G104), hands each org to onboard,
 # asks for local MCP tokens and applies each org's config. Run again, it applies only the difference.
 #   install.sh              ask what is missing, apply what reality lacks, prune what the kit dropped
 #   install.sh --check      report what would change; exit 1 if anything would
@@ -13,13 +13,16 @@ CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
 STATE=$SDIR/state.json
 HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
-SCHEMA=$KIT/shared/schema/org.schema.json
+CODEX=${CODEX_HOME:-$HOME/.codex}
+REPO=${DEVFLOW_REPO:-ezypeeze/$NAME} # the kit's GitHub repo; a fork sets its own
+SCHEMA=$KIT/plugins/dev-flow/schema/org.schema.json
 MODE=${1:---apply}
 CHANGES=0 ORG="" NEW_ORGS=()
 
 die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "  $*" >&2; }
 case $MODE in --apply | --check | --uninstall) ;; *) die "unknown option $MODE (see the top of this file)" ;; esac
+cxclone() { codex plugin marketplace list --json 2>/dev/null | jq -r --arg n "$NAME" '.marketplaces[] | select(.name == $n) | .root' || true; }
 clone() { jq -r --arg n "$NAME" '.[$n].installLocation // empty' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/known_marketplaces.json" 2>/dev/null || true; }
 prompt() { # question, default: one line from the user, or the default when there is no input
   local a; printf '%s [%s] ' "$1" "$2" >&2; read -r a || a=""; echo "${a:-$2}"; }
@@ -40,12 +43,14 @@ tools() {
 }
 tools jq yq git || die "jq, yq and git are needed to go on"
 yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mikefarah/yq (the Python yq reads YAML differently)"
-tools claude gitleaks check-jsonschema || true
+# shellcheck disable=SC2046 # Claude Code is needed only when Codex is not there
+tools $(command -v codex >/dev/null || echo claude) gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
-  command -v claude >/dev/null || die "install Claude Code first: https://code.claude.com/docs"
-  claude plugin marketplace add "${DEVFLOW_REPO:?set DEVFLOW_REPO=<owner>/$NAME, as the README shows}" >&2 || die "could not add the marketplace"
-  exec bash "$(clone)/install.sh" "$@"
+  if command -v claude >/dev/null; then claude plugin marketplace add "$REPO" >&2 && r=$(clone) || die "could not add the marketplace"
+  elif command -v codex >/dev/null; then codex plugin marketplace add "$REPO" >&2 && r=$(cxclone) || die "could not add the marketplace"
+  else die "install Claude Code (https://code.claude.com/docs) or Codex first"; fi
+  exec bash "$r/install.sh" "$@"
 fi
 mkdir -p "$SDIR"
 [ -f "$STATE" ] || echo '{"orgs":{},"managed":[],"backups":{}}' > "$STATE"
@@ -70,10 +75,10 @@ answer() { # jq path in the state, question, default: asks once, then never agai
 adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
   # Discovery has only the kit's plain Git and file permissions. Provider rules come from extra_ask.
   if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then
-    echo "$KIT/shared/skills/$2/adapters/local.yaml"
+    echo "$KIT/plugins/dev-flow/skills/$2/adapters/local.yaml"
     return
   fi
-  local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/shared/skills/$2/adapters/$3.yaml; echo "$p"; }
+  local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/plugins/dev-flow/skills/$2/adapters/$3.yaml; echo "$p"; }
 adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
   local f=${1%/.claude/org.yaml} o
   adapter "$f" git-host "$(yq .git.adapter "$1")"; adapter "$f" tracker "$(yq .tracker.adapter "$1")"
@@ -92,10 +97,11 @@ candidates() { # Onboarded org folders not yet added, then folders with two or m
     -o -type d -name .git -print 2>/dev/null | sed 's|/[^/]*/\.git$||' | awk '{ print; sub(/\/[^\/]*$/, ""); print }' |
     sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }'; } | awk '!s[$0]++' | grep "^$HOME/." | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
 }
-onboard() { # Opens Claude in the org folder on the onboard skill; the user leaves with /exit (G78).
-  command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-flow:onboard $3"; return 0; }
-  echo "Opening Claude on /dev-flow:onboard $3 in $2. Leave with /exit to come back here." >&2
-  (cd "$2" && claude "/dev-flow:onboard $3") || true
+onboard() { # Opens the agent in the org folder on the onboard skill, Claude Code first; the user leaves with /exit (G78).
+  local a=claude p="/dev-flow:onboard $3"; command -v claude >/dev/null || { a=codex; p="\$dev-flow:onboard $3"; }
+  command -v "$a" >/dev/null && [ -t 0 ] || { say "$1: open your agent in $2 and run /dev-flow:onboard $3 (\$dev-flow:onboard in Codex)"; return 0; }
+  echo "Opening $a on $p in $2. Leave with /exit to come back here." >&2
+  (cd "$2" && "$a" "$p") || true
 }
 
 # 3. Orgs: which ones, and where.
@@ -184,12 +190,13 @@ F() { item --arg k file --arg p "$1" --arg c "$2"; }
 S() { item --arg k seed --arg p "$1" --arg c "$2"; }
 V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
+J() { item --arg k arr --arg f "$1" --argjson path "$2" --argjson v "$3"; } # a JSON member, such as a hook
 
 ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every kit adapter's rules, so no write goes unasked (G102).
   local y=$1 g t a srv r ghs trs
   ghs=("$(adapters "$y" | sed -n 1p)"); trs=("$(adapters "$y" | sed -n 2p)")
-  [ "$(yq .git.adapter "$y")" = auto ] && ghs=("$KIT"/shared/skills/git-host/adapters/*.yaml)
-  [ "$(yq .tracker.adapter "$y")" = auto ] && trs=("$KIT"/shared/skills/tracker/adapters/*.yaml)
+  [ "$(yq .git.adapter "$y")" = auto ] && ghs=("$KIT"/plugins/dev-flow/skills/git-host/adapters/*.yaml)
+  [ "$(yq .tracker.adapter "$y")" = auto ] && trs=("$KIT"/plugins/dev-flow/skills/tracker/adapters/*.yaml)
   for g in $(yq '.gates | to_entries | .[] | select(.value == "ask") | .key' "$y"); do
     r=$(for a in "${ghs[@]}"; do yq ".actions.$g // [] | .[]" "$a"; done
       for a in "${trs[@]}"; do srv=$(yq '.tracker.server // ""' "$y"); [ -n "$srv" ] && [ ${#trs[@]} -eq 1 ] || srv=$(yq '.requires.mcp // ""' "$a")
@@ -200,6 +207,23 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
   yq '.extra_ask // [] | .[]' "$y"
 }
 
+codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot carry, where Codex reads it.
+  local a d r
+  item --arg k cx --arg src "$(get "$SRC" '.source.repo // .source.path')"
+  L "$CODEX/AGENTS.md" "$1/shared/global/AGENTS.md"
+  for a in "$1"/plugins/dev-flow/agents/*.md; do
+    F "$CODEX/agents/$(basename "$a" .md).toml" "$(yq --front-matter=extract -o=json . "$a" | jq -r --arg b "$(awk 'f >= 2; /^---$/ { f++ }' "$a")" \
+      '"name = \(.name | tojson)\ndescription = \(.description | tojson)\ndeveloper_instructions = \($b | tojson)"')"; done
+  for d in "PreToolUse:Bash|shell|exec_command:$1/plugins/dev-flow/hooks/guard.sh" "SessionStart::$1/providers/codex/session.sh"; do
+    J "$CODEX/hooks.json" "[\"hooks\",\"${d%%:*}\"]" "$(jq -nc --arg m "$(cut -d: -f2 <<< "$d")" --arg c "\"${d#*:*:}\"" '{matcher: $m, hooks: [{type: "command", command: $c, timeout: 30}]}')"; done
+  # Command rules: the kit's deny and ask rules and every org's ask rules (asking more is the safe side). Codex rules
+  # are prefixes, so a rule with a * inside is left to the guard.
+  r=$({ jq -r '(.permissions.deny // [] | map("forbidden " + .)) + (.permissions.ask // [] | map("prompt " + .)) | .[]' "$KIT/providers/claude/settings/user.json"
+    for d in $(jq -r '.orgs[].folder' "$STATE"); do valid "$d/.claude/org.yaml" && ask_rules "$d/.claude/org.yaml" 2>/dev/null | sed 's/^/prompt /' || true; done; } |
+    sed -nE 's/^(forbidden|prompt) Bash\(([^*]+[^ *]) ?\*?\)$/\1 \2/p' | sort -u |
+    while read -r a d; do jq -rn --arg a "$a" --arg d "$d" '"prefix_rule(pattern=\($d | split(" ") | tojson), decision=\"\($a)\")"'; done)
+  F "$CODEX/rules/dev-flow.rules" "$r"
+}
 INUSE='[.wiki, .notes, (.orgs[] | .wiki, .notes)] | map(select(. != null and . != "")) | unique'
 desired() {
   [ "$MODE" = --uninstall ] && return 0
@@ -216,6 +240,7 @@ desired() {
   done
   L "$CONF/CLAUDE.md" "$root/shared/global/AGENTS.md"
   [ -d "$KIT/.git" ] && L "$KIT/.git/hooks/pre-commit" "$KIT/.githooks/pre-commit"
+  [ "$(st .codex)" = y ] && codex_items "$root"
   # Herdr (optional, G70): each mod folder and layout linked into Herdr's home, where Herdr looks for them.
   if [ "$(st .herdr)" = y ] && [ -d "$HERDR" ]; then
     for d in "$root"/herdr/mods/* "$root"/herdr/layouts/*.json; do [ -e "$d" ] && L "$HERDR/${d#"$root"/herdr/}" "$d"; done
@@ -225,7 +250,7 @@ desired() {
     # An org whose config is not valid now keeps what was applied before, so a typo prunes nothing.
     if ! valid "$y"; then jq -c --arg o "$o" '.managed[] | select(.org == $o)' "$STATE"; continue; fi
     [ -f "$f/AGENTS.md" ] && F "$f/CLAUDE.md" "@AGENTS.md"
-    ign=$(cat "$KIT/templates/org/gitignore")
+    ign=$(cat "$KIT/plugins/dev-flow/templates/org/gitignore")
     for d in "$f"/*/; do
       d=${d%/}; { [ -f "$d/AGENTS.md" ] && [ ! -e "$d/.git" ]; } || continue
       F "$d/CLAUDE.md" "@AGENTS.md"; d=$(basename "$d")
@@ -247,7 +272,7 @@ desired() {
   return 0
 }
 
-desc() { jq -r '"\(.k) \(.p // .f // .dir)" + (if .t then " -> \(.t)" elif .path then " \(.path | join(".")) = \(.v | tostring)" elif .m then " \(.m.name)" else "" end)' <<<"$1"; }
+desc() { jq -r '"\(.k) \(.p // .f // .dir // .src)" + (if .t then " -> \(.t)" elif .path then " \(.path | join(".")) = \(.v | tostring)" elif .m then " \(.m.name)" else "" end)' <<<"$1"; }
 
 ok() { # Is the item true on disk right now?
   local i=$1 p
@@ -259,6 +284,7 @@ ok() { # Is the item true on disk right now?
     json) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" 'getpath($i.path) == $i.v' "$p" >/dev/null ;;
     arr) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" '(getpath($i.path) // []) | index([$i.v]) != null' "$p" >/dev/null ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp get "$(get "$i" .m.name)") >/dev/null 2>&1 ;;
+    cx) codex plugin list 2>/dev/null | awk -v p="dev-flow@$NAME" '$1 == p && $2 == "installed" { f = 1 } END { exit !f }' ;;
   esac
 }
 
@@ -305,6 +331,8 @@ apply() {
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
     mcp) add_mcp "$i" ;;
+    cx) { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
+      say "Codex: trust the kit's hooks once in /hooks" ;;
   esac
   return 0
 }
@@ -321,6 +349,7 @@ remove() { # Undoes an item only if it is still what the kit made, then restores
     arr) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) then setpath($i.path; getpath($i.path) - [$i.v]) else . end | prune($i.path)' ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp remove -s local "$(get "$i" .m.name)") >/dev/null 2>&1 ||
       say "remove the local MCP $(get "$i" .m.name) by hand" ;;
+    cx) codex plugin remove "dev-flow@$NAME" >/dev/null 2>&1; codex plugin marketplace remove "$NAME" >/dev/null 2>&1 || true ;;
   esac
   if [ -n "${p:-}" ] && [ -f "$p" ] && [ "$(jq -c . "$p" 2>/dev/null)" = "{}" ]; then rm "$p"; fi
   return 0
@@ -341,9 +370,12 @@ if [ "$MODE" != --uninstall ]; then
   if [ -d "$HERDR" ]; then
     answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
   fi
+  if command -v codex >/dev/null; then
+    answer '["codex"]' "Set up Codex too (the plugin, global rules, agents, guard and command rules)? (y/n)" y
+  fi
   if [ ! -f "$SDIR/local.md" ]; then
     if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))
-    else cp "$KIT/templates/local.md" "$SDIR/local.md"; say "created $SDIR/local.md: describe this machine there"; fi
+    else cp "$KIT/plugins/dev-flow/templates/local.md" "$SDIR/local.md"; say "created $SDIR/local.md: describe this machine there"; fi
   fi
 fi
 

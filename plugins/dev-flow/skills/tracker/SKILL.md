@@ -25,7 +25,7 @@ The contract is fixed; the adapter is the org's. Never call a tracker's tools or
 
 - No secret, token, auth header, cookie or personal data in any text written to a ticket: write `<REDACTED>`.
 - Every text written to a ticket (title, description, criteria, comments, the local ticket file) is in `language.tickets` of `org.yaml` (a BCP 47 tag; missing means `en`), whatever language the session speaks.
-- `create`, and define when it fills a ticket, follow the org's ticket template: `<org folder>/.claude/templates/ticket.md`, else `templates/ticket.md` in this skill's folder. On a client's tracker follow the format its issues already use.
+- `create`, and define when it fills a ticket, follow the org's ticket template: `<org folder>/.claude/templates/ticket.md`, else the plugin's `templates/org/templates/ticket.md` (`../../templates/` from this skill's folder). On a client's tracker follow the format its issues already use.
 
 ## Client mode
 

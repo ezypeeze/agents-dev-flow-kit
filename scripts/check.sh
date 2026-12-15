@@ -20,7 +20,7 @@ while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" |
 [ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"
 lines() { printf '%s\n' "${SCRIPTS[@]}" | grep -E "$@" | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l; }
 n=$(lines -v '/evals/|^\.github/scripts/')
-[ "$n" -lt 550 ] || bad "scripts have $n lines (budget: under 550)"
+[ "$n" -lt 600 ] || bad "scripts have $n lines (budget: under 600)"
 [ "$(lines '/evals/')" -lt 100 ] || bad "eval scaffolds are over their budget of 100 lines"
 [ "$(lines '^\.github/scripts/')" -lt 150 ] || bad "CI test scripts are over their budget of 150 lines"
 h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
@@ -31,14 +31,14 @@ for f in "${FILES[@]}"; do
   case $f in
     *.json) jq empty "$f" 2>/dev/null || bad "$f is not valid JSON" ;;
     *.yaml | *.yml) yq 'true' "$f" >/dev/null 2>&1 || bad "$f is not valid YAML" ;;
-    shared/skills/*/SKILL.md | shared/agents/*.md) fm=$(yq --front-matter=extract '(.name // "") + "|" + (.description // "")' "$f" 2>/dev/null)
+    plugins/dev-flow/skills/*/SKILL.md | plugins/dev-flow/agents/*.md) fm=$(yq --front-matter=extract '(.name // "") + "|" + (.description // "")' "$f" 2>/dev/null)
       [[ $? -eq 0 && $fm != "|"* && $fm != *"|" && ${#fm} -lt 1500 ]] || bad "$f needs a frontmatter that parses, with a name and a description under 1,536 characters"
       [ "$(wc -c < "$f")" -lt 20000 ] || bad "$f is 20000 bytes or more (compaction keeps about 5,000 tokens of a skill): move detail to a file read at its step" ;;
   esac
 done
-check-jsonschema -q --check-metaschema shared/schema/org.schema.json || bad "the org schema is not valid"
+check-jsonschema -q --check-metaschema plugins/dev-flow/schema/org.schema.json || bad "the org schema is not valid"
 while IFS= read -r f; do ORGS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '(^|/)(expected\.)?org\.yaml$')
-[ ${#ORGS[@]} -eq 0 ] || check-jsonschema -q --schemafile shared/schema/org.schema.json "${ORGS[@]}" || bad "an org.yaml fails the schema"
+[ ${#ORGS[@]} -eq 0 ] || check-jsonschema -q --schemafile plugins/dev-flow/schema/org.schema.json "${ORGS[@]}" || bad "an org.yaml fails the schema"
 
 # Every symlink resolves to a file inside the repo (G58).
 root=$(pwd -P)
@@ -55,7 +55,9 @@ words=$(mktemp); trap 'rm -f "$words"' EXIT
   git log --format='%an' 2>/dev/null; git config user.name
 } | tr ' ' '\n' | sed 's/[[:space:]]//g' | awk 'length($0) >= 3' | sort -u > "$words"
 if [ -s "$words" ]; then
-  grep -nIiwF -f "$words" -- "${FILES[@]}" && bad "a name from the denylist, the state or the git authors is in the repo"
+  # The repo's own GitHub address (owner/name) is public and may appear, so it is taken out before the check.
+  slug=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#.*[:/]([^/]+/[^/]+)$#\1#')
+  grep -nIiwF -f "$words" -- "${FILES[@]}" | sed "s#${slug:-^\$}##g" | grep -iwF -f "$words" && bad "a name from the denylist, the state or the git authors is in the repo"
 fi
 grep -nIE '/(Users|home)/[A-Za-z0-9._-]+' -- "${FILES[@]}" && bad "a machine path is in the repo"
 grep -nIoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- "${FILES[@]}" | grep -viE ':(git@|noreply|[^@]*@users\.noreply\.github\.com|[^@]*@example\.)' &&
