@@ -23,12 +23,12 @@ gates:                      # go: do it and report; ask: stop for the user's yes
   merge: ask
   tracker_write: ask
 git:
-  adapter: auto             # discover per repo, or pin a recipe such as github, bitbucket or local
+  adapter: local            # github, bitbucket or local, or auto to discover per repo (G102)
   base: main
   branch: "{type}/{ticket}-{slug}"
   merge: squash
 tracker:
-  adapter: auto             # resolve the ticket independently, or pin jira, trello or local
+  adapter: local            # jira, trello or local, or auto to resolve each ticket (G102)
 # observe: [{ adapter: auto }]  # resolve the service for each environment
 # extra_ask: ["Bash(glab mr merge *)"]  # include the actual CLI and MCP writes that must ask
 environments: []            # G76

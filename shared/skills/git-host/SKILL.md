@@ -1,9 +1,11 @@
 ---
 name: git-host
-description: Use for repository discovery, branches, reviews, CI, merges, deployments or releases.
+description: Branches, pull requests, CI status, review comments, merges, deploys and releases through one contract, whatever the git host is (GitHub, Bitbucket, a local repo, an adapter the org adds, or one discovered with auto). Stage skills call it by operation. Use whenever a work branch, PR, CI run, merge, deploy or release is involved, or a repo's flow must be discovered.
 ---
 
 # Git host
+
+The contract is fixed; the adapter is the org's. Never open, merge, deploy or release another way: with `auto`, only through the confirmed host's CLI or MCP, on the confirmed target.
 
 `$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-kit:onboard org`, and stop: never guess a tracker, a host or a gate.
 

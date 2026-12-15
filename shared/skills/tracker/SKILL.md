@@ -1,9 +1,11 @@
 ---
 name: tracker
-description: Use when the user gives a ticket key or URL, or a stage needs to read or update work.
+description: Read and write the org's tickets through one contract - read, move, comment, tick a criterion, create - whatever the tracker is (Jira, Trello, local files, an adapter the org adds, or one discovered with auto). Stage skills call it by operation. Use whenever a ticket is read or written, or the user names a ticket key, URL or card.
 ---
 
 # Tracker
+
+The contract is fixed; the adapter is the org's. Never call a tracker's tools or API any other way: with `auto`, only the confirmed tracker's CLI or MCP.
 
 `$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-kit:onboard org`, and stop: never guess a tracker, a host or a gate.
 
@@ -43,4 +45,4 @@ What made a stage slow or unprovable, said once so the flow gets better in any o
 
 ## Gates
 
-Writes follow the `tracker_write` gate of `org.yaml`; when it is `ask`, obtain confirmation before writing, explicitly in the session if no native rule covers the tool. Never paste a token or key into a command.
+Writes follow the `tracker_write` gate of `org.yaml`; when it is `ask`, the adapter's write tools are ask rules (G73; with `auto`, every kit tracker adapter's), so the permission prompt is the confirmation. A tool no rule covers needs an `extra_ask` rule; until the org adds one, get a yes in the session before the write. Never paste a token or key into a command.
