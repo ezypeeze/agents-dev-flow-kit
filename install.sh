@@ -284,7 +284,7 @@ ok() { # Is the item true on disk right now?
     json) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" 'getpath($i.path) == $i.v' "$p" >/dev/null ;;
     arr) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" '(getpath($i.path) // []) | index([$i.v]) != null' "$p" >/dev/null ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp get "$(get "$i" .m.name)") >/dev/null 2>&1 ;;
-    cx) codex plugin list 2>/dev/null | awk -v p="dev-flow@$NAME" '$1 == p && $2 == "installed" { f = 1 } END { exit !f }' ;;
+    cx) [ -n "$(cxclone)" ] && grep -qF "[plugins.\"dev-flow@$NAME\"]" "$CODEX/config.toml" 2>/dev/null ;; # codex plugin list fetches remote catalogs
   esac
 }
 

@@ -8,7 +8,7 @@ mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -
 export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none CODEX_HOME=$t/sandbox/.codex
 # A stand-in codex (G104) that records its calls; the user's own hook must survive the kit's.
 mkdir -p "$t/bin" "$CODEX_HOME" && export PATH=$t/bin:$PATH && echo '{"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' > "$CODEX_HOME/hooks.json"
-printf '#!/usr/bin/env bash\ncase "$*" in "plugin list") [ -f "$CODEX_HOME/on" ] && echo "dev-flow@agents-dev-flow-kit installed" ;;\n"plugin add"*) touch "$CODEX_HOME/on" ;; "plugin remove"*) rm -f "$CODEX_HOME/on" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
+printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" > "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
 s=$CLAUDE_CONFIG_DIR/settings.json
 mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s"
 fail() { echo "install test: $*"; exit 1; }
@@ -18,7 +18,7 @@ i || { cat "$t/out.log"; fail "the first run failed"; }
 [ -L "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "the global rules are not linked"
 jq -e '.enabledPlugins["dev-flow@agents-dev-flow-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
   fail "the user settings were not merged"
-[ -L "$CODEX_HOME/AGENTS.md" ] && [ -f "$CODEX_HOME/on" ] && python3 -c 'import sys,tomllib; [tomllib.load(open(f,"rb"))["developer_instructions"] for f in sys.argv[1:]]' "$CODEX_HOME"/agents/*.toml &&
+[ -L "$CODEX_HOME/AGENTS.md" ] && [ -f "$CODEX_HOME/config.toml" ] && python3 -c 'import sys,tomllib; [tomllib.load(open(f,"rb"))["developer_instructions"] for f in sys.argv[1:]]' "$CODEX_HOME"/agents/*.toml &&
   jq -e '(.hooks.PreToolUse | length == 2) and .hooks.Stop and (.hooks.SessionStart[0].hooks[0].command | test("session.sh"))' "$CODEX_HOME/hooks.json" >/dev/null &&
   grep -qF 'prefix_rule(pattern=["git","push","--force"], decision="forbidden")' "$CODEX_HOME/rules/dev-flow.rules" || { cat "$t/out.log"; fail "Codex was not set up"; }
 { i && grep -q "Nothing to change" "$t/out.log"; } || { cat "$t/out.log"; fail "a second run changed something"; }
@@ -61,6 +61,6 @@ mv "$o.gone" "$o"; sj 'del(.orgs.solo)'; i || { cat "$t/out.log"; fail "the run 
 i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 [ ! -e "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "--uninstall left the global link"
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
-jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$CODEX_HOME/hooks.json" > /dev/null && [ ! -e "$CODEX_HOME/on" ] &&
+jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$CODEX_HOME/hooks.json" > /dev/null && [ ! -e "$CODEX_HOME/config.toml" ] &&
   [ ! -e "$CODEX_HOME/rules/dev-flow.rules" ] || fail "--uninstall did not undo Codex"
 echo "install tests: passed"
