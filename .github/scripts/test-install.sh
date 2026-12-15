@@ -38,6 +38,11 @@ jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny 
 grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
   grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106)"
 jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
+# The org's own repo (G79) and the kit's old name in its stages (G103): told, not touched, with no identity and no yes; then one commit.
+y=$o/.claude/org.yaml; sj '.orgs.solo.git = "y"'; sed 's/dev-flow:define/dev-kit:define/' "$y" > "$t/y" && cp "$t/y" "$y"; export GIT_CONFIG_NOSYSTEM=1; go() { git -C "$o" "$@"; }
+{ i && grep -q "old name" "$t/out.log" && grep -q dev-kit:define "$y" && grep -q "user.email" "$t/out.log" && ! go rev-parse -q --verify HEAD; } || { cat "$t/out.log"; fail "the old name or the missing identity was not just reported"; }
+go config user.name t; go config user.email t@example.com; printf '\ny\n' | "$t/kit/install.sh" > "$t/out.log" 2>&1; { grep -q dev-flow:define "$y" && ! grep -q dev-kit: "$y" && [ "$(go rev-list --count HEAD)" = 1 ] && [ -z "$(go status --porcelain)" ]; } ||
+  { cat "$t/out.log"; fail "a yes did not rename the stage, or the org's first commit is missing"; }
 # Switch the same org to discovery. No provider files are required, and explicit rules still apply.
 cp "$t/kit/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
 i || { cat "$t/out.log"; fail "discovery run failed"; }
@@ -55,7 +60,7 @@ yq -i '.tracker.adapter = "missing"' "$o/.claude/org.yaml"
 { i && grep -q "missing adapter" "$t/out.log"; } || fail "install failed or applied an unknown pinned tracker"
 jq -e '.permissions.ask | index("Bash(forge merge *)")' "$o/.claude/settings.json" >/dev/null || fail "lost prior rules"
 # G100: a vanished org folder is reported, not looped on or dropped, with no terminal; a removed org is undone.
-mv "$o" "$o.gone"; { i && grep -q "solo: its folder .* is gone" "$t/out.log" && jq -e '.orgs.solo' "$st" > /dev/null; } ||
+mv "$o" "$o.gone"; { i && grep -q "solo: its folder .* is gone" "$t/out.log" && [ ! -e "$o" ] && jq -e '.orgs.solo' "$st" > /dev/null; } ||
   { cat "$t/out.log"; fail "a vanished org folder was not just reported"; }
 mv "$o.gone" "$o"; sj 'del(.orgs.solo)'; i || { cat "$t/out.log"; fail "the run after removing an org failed"; }
 [ ! -e "$o/.claude/settings.local.json" ] && ! grep -q forge "$o/.claude/settings.json" 2>/dev/null || fail "removing an org left its settings"
