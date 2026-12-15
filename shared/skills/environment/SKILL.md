@@ -6,11 +6,11 @@ argument-hint: "<ticket> [environment]"
 
 # Environment
 
-Follows the six parts of every stage. One skill for every environment a change is proved in before production: each is its own stage in `org.yaml`, `{ id: <environment id>, skill: dev-kit:environment, status, exit }`, so an org with QA, UAT and staging has three of them, in order, each with its tracker status and gate (G94).
+Follows the six parts of every stage. One skill for every environment a change is proved in before production: each is its own stage in `org.yaml`, `{ id: <environment id>, skill: dev-flow:environment, status, exit }`, so an org with QA, UAT and staging has three of them, in order, each with its tracker status and gate (G94).
 
 ## Entry
 
-- Read the ticket via `dev-kit:tracker` and `dev-kit:git-host` `status` per repo. Select the requested stage id or the next applicable environment from that repo's progress. Skip repos outside this stage. Verify earlier stages and identify the revision to prove, including integration when required. For an allowed branch deployment use the reviewed branch SHA.
+- Read the ticket via `dev-flow:tracker` and `dev-flow:git-host` `status` per repo. Select the requested stage id or the next applicable environment from that repo's progress. Skip repos outside this stage. Verify earlier stages and identify the revision to prove, including integration when required. For an allowed branch deployment use the reviewed branch SHA.
 - Read the corresponding `environments` entry and apply confirmed repo exceptions for this environment only. If the target or route is unknown, stop that repo and ask. Check for an existing deployment of that revision before any trigger.
 
 ## Work
@@ -18,11 +18,11 @@ Follows the six parts of every stage. One skill for every environment a change i
 1. Get the change there, by `deploy.on`:
    - `merge`: watch the deploy run on `branch` with `/loop` or the Monitor.
    - `release`: the release that carries the change.
-   - `workflow`: `dev-kit:git-host` `deploy` with the workflow `name`, the ref and `inputs`, behind the `deploy` gate; follow the run.
-   - `pr`: the environment's deploy config lives in another repo (GitOps). Open a worktree of `repo` with `dev-kit:git-host` `branch`, set the new version or image in `path` (`{repo}` is the changed repo; the version is the merge commit or tag the change's CI built), `open-pr`, and after the user merges it, wait until the environment reports that version (its health or version endpoint, or `dev-kit:observe`). Never apply to a cluster directly.
+   - `workflow`: `dev-flow:git-host` `deploy` with the workflow `name`, the ref and `inputs`, behind the `deploy` gate; follow the run.
+   - `pr`: the environment's deploy config lives in another repo (GitOps). Open a worktree of `repo` with `dev-flow:git-host` `branch`, set the new version or image in `path` (`{repo}` is the changed repo; the version is the merge commit or tag the change's CI built), `open-pr`, and after the user merges it, wait until the environment reports that version (its health or version endpoint, or `dev-flow:observe`). Never apply to a cluster directly.
    - `manual`: give the operator the runbook and revision and wait for confirmation. With `none`, obtain evidence from the external owner. For either, verify the revision, target and actual deploy time.
 2. Verify that the target serves the intended revision. Run each applicable criterion's proof against this environment (URLs and accounts come from the org's `CLAUDE.local.md`, under the environment's id).
-3. Watch health for `watch.minutes` with `dev-kit:observe` for each adapter in `watch.observe`: new errors, error rate, latency against the time before the deploy. No `watch`: say so in the note.
+3. Watch health for `watch.minutes` with `dev-flow:observe` for each adapter in `watch.observe`: new errors, error rate, latency against the time before the deploy. No `watch`: say so in the note.
 
 ## Exit proof
 
@@ -34,8 +34,8 @@ Follows the six parts of every stage. One skill for every environment a change i
 
 ## Where we are
 
-- Use `dev-kit:tracker` to `tick` newly proven criteria and `comment`, naming the environment: repo, revision, run or operator confirmation, criteria proved there, health summary. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- Use `dev-flow:tracker` to `tick` newly proven criteria and `comment`, naming the environment: repo, revision, run or operator confirmation, criteria proved there, health summary. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
 
 ## Next
 
-- The next applicable stage per repo in `stages`: another environment (`/dev-kit:environment <ticket> <id>`), `/dev-kit:release`, or `/dev-kit:done`.
+- The next applicable stage per repo in `stages`: another environment (`/dev-flow:environment <ticket> <id>`), `/dev-flow:release`, or `/dev-flow:done`.

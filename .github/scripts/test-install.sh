@@ -13,7 +13,7 @@ i() { "$t/kit/install.sh" "$@" < /dev/null > "$t/out.log" 2>&1; }
 
 i || { cat "$t/out.log"; fail "the first run failed"; }
 [ -L "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "the global rules are not linked"
-jq -e '.enabledPlugins["dev-kit@ai-agents-dev-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
+jq -e '.enabledPlugins["dev-flow@agents-dev-flow-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
   fail "the user settings were not merged"
 { i && grep -q "Nothing to change" "$t/out.log"; } || { cat "$t/out.log"; fail "a second run changed something"; }
 i --check || { cat "$t/out.log"; fail "--check is not clean after a run"; }
@@ -21,17 +21,17 @@ jq 'del(.permissions.deny[0])' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
 i --check && fail "--check missed a removed deny rule"
 # An org with its own git-host adapter (G98) and an extra deny rule: both reach the org's settings.
 o=$t/sandbox/org && mkdir -p "$o/.claude/adapters/git-host" "$o/r1/.git" "$o/r2/.git"
-sed 's/adapter: local, base/adapter: forge, base/' "$t/kit/providers/claude/plugins/dev-kit/evals/fixtures/orgs/local-only/expected.org.yaml" > "$o/.claude/org.yaml"
+sed 's/adapter: local, base/adapter: forge, base/' "$t/kit/providers/claude/plugins/dev-flow/evals/fixtures/orgs/local-only/expected.org.yaml" > "$o/.claude/org.yaml"
 printf 'extra_deny: ["Bash(vault kv get *)"]\nknowledge: [{ adapter: confluence }]\n' >> "$o/.claude/org.yaml"
 printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
-st=$XDG_CONFIG_HOME/ai-agents-dev-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
+st=$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
 sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", wiki: ($f + "/w")}'
 i || { cat "$t/out.log"; fail "the run with an org failed"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
-jq -e --arg w "$o/w" '.env.DEVKIT_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
+jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
 # Switch the same org to discovery. No provider files are required, and explicit rules still apply.
-cp "$t/kit/providers/claude/plugins/dev-kit/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
+cp "$t/kit/providers/claude/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
 i || { cat "$t/out.log"; fail "discovery run failed"; }
 jq -e '.permissions.ask | index("Bash(git merge *)") and index("Bash(glab mr merge *)") and
   index("Bash(gh issue comment *)") and index("Bash(gh pr merge *)") and (index("Bash(forge merge *)") == null)' "$o/.claude/settings.json" >/dev/null ||

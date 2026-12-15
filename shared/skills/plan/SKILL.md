@@ -10,7 +10,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Entry
 
-- `dev-kit:tracker` `read`: the ticket needs C1..Cn. If it has none, stop and propose `/dev-kit:define`.
+- `dev-flow:tracker` `read`: the ticket needs C1..Cn. If it has none, stop and propose `/dev-flow:define`.
 - Read each repo's `AGENTS.md` and `docs/references/` (how to run, test and prove), its spec when it keeps one (`docs/functional/`, `docs/technical/`), then the files the change touches.
 - Check every fact the user's request or the ticket states (a function that exists, a field an API returns) against those files before planning on it. A false one goes first in what you present, with the file that proves it.
 - A solution the user prescribes is one option, judged like any other: when it is worse or wrong (a bug, a security hole, more code for the same result), plan the better one and say why, with the user's as the alternative; follow the user's only when they still choose it after seeing why.
@@ -18,11 +18,11 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 ## Work
 
 1. Slice the work: one slice per repo, or per independent part. For each slice: files, the change, the risks, which criteria it serves, and its interfaces: what it consumes from other slices and what it produces for them (an endpoint and its payload, a function signature, an event, a package version), with exact names. Parallel builders see only their own slice; the interfaces are how they agree. When the repo keeps a spec, name the spec files the slice changes (a requirement, a journey, an ADR), so they change in the same PR.
-2. Resolve each repo's flow with `dev-kit:git-host`. Include its review method, required checks, applicable stages, delivery owner and completion evidence in the plan. Map every criterion to its proof: the command or check, in which repo, against which environment.
+2. Resolve each repo's flow with `dev-flow:git-host`. Include its review method, required checks, applicable stages, delivery owner and completion evidence in the plan. Map every criterion to its proof: the command or check, in which repo, against which environment.
 3. Review focus: up to five inputs or conditions no criterion's proof exercises and that are likeliest to break for a real user (an empty list, a slow network, a second tab, a duplicate request, a missing permission), one line each with the behaviour a user would expect. Give each one a test in the slice that owns it, or say why not.
 4. Name the one-way doors (contracts, schemas, public APIs, data migrations) and handle them with skill `decide`.
 5. Order the slices; mark the ones that can run in parallel builders. A change that breaks many places at once (a rename across repos, a contract other code depends on) becomes expand, migrate, contract: add the new beside the old, move each repo or caller in its own slice, then remove the old after every migrate, each step green on its own.
-6. Size it: when it spans several repos or many criteria, say the saved workflow fits (`/dev-kit:wide-build`, typed by the user at build time) and what it costs compared with plain subagents.
+6. Size it: when it spans several repos or many criteria, say the saved workflow fits (`/dev-flow:wide-build`, typed by the user at build time) and what it costs compared with plain subagents.
 
 ## Exit proof
 
@@ -34,8 +34,8 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Where we are
 
-- `dev-kit:tracker` `comment`: the plan in short (slices, proofs, decisions). Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- `dev-flow:tracker` `comment`: the plan in short (slices, proofs, decisions). Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
 
 ## Next
 
-- `/dev-kit:build <ticket>`.
+- `/dev-flow:build <ticket>`.

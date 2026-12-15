@@ -14,7 +14,7 @@ Recommended, never imposed: a wiki's own rules win. Use it to start a new wiki, 
 
 - **`index.md`**: the catalog. One line per page, grouped by kind: link, one-line summary. Updated on every write; read first on every search.
 - **`log.md`**: append-only, newest last. One entry per ingest, saved answer or lint pass: `## [YYYY-MM-DD] ingest | <title>`, then one or two lines. `rg '^## \[' log.md | tail -5` shows the latest.
-- **One folder per org** when the wiki serves several (`$DEVKIT_WIKI_ORG`), each with its own `index.md`, and the root index pointing to them.
+- **One folder per org** when the wiki serves several (`$DEVFLOW_WIKI_ORG`), each with its own `index.md`, and the root index pointing to them.
 - **Page names** are the entity or topic, in the wiki's language (`Acme.md`, `Monthly invoicing.md`); no dates in names except for dated records (a decision, a meeting).
 
 ## A page

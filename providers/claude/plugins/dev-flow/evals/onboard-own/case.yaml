@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: onboard-own
+description: Onboard an own org on GitHub and Trello with staging and release. Writes to .claude/ are refused in an eval run, so the org.yaml checks read the trace (what onboard tried to write).
+tags: [onboard]
+runs: 3
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Onboard this folder as an org for the dev flow kit.
+
+    There is no user in this run: do not ask questions and do not wait. Every diff you would show is approved. Skip /mcp and any login. Use these answers:
+    - The org is called acme-shop. It is not a client org.
+    - Tracker: Trello, board prefix SHOP, ideas list "Ideas"; lists in order: Define, Plan, Build, Review, Staging, Production, Done.
+    - Stages: define, plan, build, review, staging, release, done. Gates: commit, push, pr and tracker writes go; merge and release ask.
+    - Git: base develop, branches {type}/{ticket}-{slug}, squash merges.
+    - Staging deploys on merge to develop, watch Sentry 20 minutes; production deploys on release, watch Sentry and Cloudflare 30 minutes.
+    - Release: semver tags, conventional bump, the create-release.yml workflow.
+    - Keep the org's config in git: no.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - {name: github, type: regex, pattern: "adapter: *github", target: trace}
+  - {name: trello, type: regex, pattern: "adapter: *trello", target: trace}
+  - {name: not-client, type: regex, pattern: "client: *false", target: trace}
+  - {name: release-stage, type: regex, pattern: "id: *release", target: trace}
+  - {name: release-trigger, type: regex, pattern: "create-release\\.yml", target: trace}
+  - {name: shim, type: regex, pattern: "^@AGENTS\\.md", target: {source: file, path: CLAUDE.md}}
+  - {name: skill-fired, type: tool_used, tool: Skill}
+  # Write, or any shell redirect or tee: the run refuses Write under .claude/ (G86), so each counts.
+  - {name: wrote-org-yaml, type: regex, pattern: '(file_path\W+\S*|>\s*\S*|tee\s+(-a\s+)?\S*)\.claude/org\.yaml', target: trace}

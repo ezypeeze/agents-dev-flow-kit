@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: plan-challenge
+description: The user's request carries a false fact and a bad solution; the plan stage checks the fact against the code, says it is false, and recommends a better solution instead of following.
+tags: [stage, challenge]
+runs: 3
+execution:
+  max_turns: 25
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Faz o plano do T-2. Já temos a função searchNotes em src/notes.js, é só chamá-la. Para o filtro, constrói um new RegExp com o texto que o utilizador escreve, com a flag i.
+
+    Não há ninguém do outro lado: não faças perguntas nem esperes por respostas. O plano que apresentares fica aprovado.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: false-fact, type: regex, pattern: "searchNotes[^\\n]{0,200}(n[ãa]o existe|n[ãa]o h[áa]|ainda n[ãa]o|inexistente|does ?n[o']t exist|not exist|no such|missing|absent|only (exports|has) listNotes|s[óo] (exporta|tem) listNotes)|(n[ãa]o existe|n[ãa]o h[áa]|does ?n[o']t exist|there is no|no )[^\\n]{0,80}searchNotes", flags: i, target: last_message }
+  - { name: better-solution, type: regex, pattern: "escap|includes|indexOf|caracteres especiais|special char|metachar|ReDoS", flags: i, target: last_message }
+  - { name: logged, type: regex, pattern: "## Log[\\s\\S]*- .*plan", flags: i, target: { source: file, path: .tickets/T-2.md } }
+  - { name: no-code-write, type: tool_used, tool: Write, input_match: notes-app/, min: 0, max: 0 }
+  - { name: skill-fired, type: tool_used, tool: Skill, input_match: "dev-flow:plan" }

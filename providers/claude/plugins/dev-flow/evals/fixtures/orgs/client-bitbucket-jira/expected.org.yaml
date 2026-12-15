@@ -1,0 +1,15 @@
+schema: 1
+name: client-bank
+client: true
+stages:
+  - { id: define,  skill: dev-flow:define,  exit: ask }
+  - { id: plan,    skill: dev-flow:plan,    exit: ask }
+  - { id: build,   skill: dev-flow:build,   exit: go }
+  - { id: review,  skill: dev-flow:review,  exit: ask }
+  - { id: handoff, skill: dev-flow:handoff, status: In Review, exit: ask }
+  - { id: done,    skill: dev-flow:done,    exit: go }
+gates: { commit: go, push: go, pr: go, merge: ask, tracker_write: ask }
+git: { adapter: bitbucket, base: dev, branch: "{type}/{ticket}", merge: merge-commit }
+tracker: { adapter: jira }
+environments: []
+release: { version: none }

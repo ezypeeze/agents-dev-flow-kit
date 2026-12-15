@@ -1,4 +1,4 @@
-<!-- dev-kit ticket template. Written in the org's language.tickets; headings are translated with the text. -->
+<!-- dev-flow ticket template. Written in the org's language.tickets; headings are translated with the text. -->
 <!-- The tracker adapter puts each part where the tracker keeps it (Trello: criteria as a checklist, G33). -->
 
 ## Problem

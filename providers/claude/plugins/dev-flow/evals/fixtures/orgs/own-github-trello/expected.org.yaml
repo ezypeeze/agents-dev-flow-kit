@@ -1,0 +1,20 @@
+schema: 1
+name: acme-shop
+client: false
+language: { tickets: pt-PT, prs: en, commits: en }
+stages:
+  - { id: define,  skill: dev-flow:define,  status: Define,     exit: ask }
+  - { id: plan,    skill: dev-flow:plan,    status: Plan,       exit: ask }
+  - { id: build,   skill: dev-flow:build,   status: Build,      exit: go }
+  - { id: review,  skill: dev-flow:review,  status: Review,     exit: ask }
+  - { id: staging, skill: dev-flow:environment, status: Staging,    exit: ask }
+  - { id: release, skill: dev-flow:release, status: Production, exit: ask }
+  - { id: done,    skill: dev-flow:done,    status: Done,       exit: go }
+gates: { commit: go, push: go, pr: go, merge: ask, tracker_write: go, release: ask }
+git: { adapter: github, base: develop, branch: "{type}/{ticket}-{slug}", merge: squash }
+tracker: { adapter: trello, boards: [SHOP], ideas: Ideas }
+observe: [{ adapter: sentry }, { adapter: cloudflare }]
+environments:
+  - { id: staging,    deploy: { on: merge, branch: develop }, watch: { observe: [sentry], minutes: 20 } }
+  - { id: production, deploy: { on: release },                watch: { observe: [sentry, cloudflare], minutes: 30 } }
+release: { version: semver-tag, bump: conventional, trigger: { workflow: create-release.yml } }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The guard's cases (G85), run by CI: each command must be blocked (2) or allowed (0).
 set -uo pipefail
-guard=$(cd "$(dirname "$0")/../.." && pwd)/providers/claude/plugins/dev-kit/hooks/guard.sh
+guard=$(cd "$(dirname "$0")/../.." && pwd)/providers/claude/plugins/dev-flow/hooks/guard.sh
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 export GIT_CONFIG_GLOBAL=$t/gitconfig GIT_CONFIG_NOSYSTEM=1
 FAIL=0 mark='D''F:' dot='.en''v'

@@ -10,12 +10,12 @@ Follows the six parts of every stage. Use when the next owner takes over. In cli
 
 ## Entry
 
-- Read the ticket via `dev-kit:tracker` and `dev-kit:git-host` `status` per repo. Require review evidence for the revision and the applicable checks. Identify the receiving team and its acceptance condition.
+- Read the ticket via `dev-flow:tracker` and `dev-flow:git-host` `status` per repo. Require review evidence for the revision and the applicable checks. Identify the receiving team and its acceptance condition.
 
 ## Work
 
 1. Show a short handoff with the request link or reviewed SHA, how it was tested, the proposed status and what the next owner must do.
-2. Follow `dev-kit:tracker` gates for the handoff comment and transition. For client writes show the exact text and obtain approval first. Record progress locally in client mode.
+2. Follow `dev-flow:tracker` gates for the handoff comment and transition. For client writes show the exact text and obtain approval first. Record progress locally in client mode.
 3. Add reviewers only to hosted requests and only when instructions name them.
 
 ## Exit proof
@@ -28,8 +28,8 @@ Follows the six parts of every stage. Use when the next owner takes over. In cli
 
 ## Where we are
 
-- The ticket note (local in client mode): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- The ticket note (local in client mode): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
 
 ## Next
 
-- Propose the next applicable stage. Wait for client integration where required. For an accepted terminal handoff propose `/dev-kit:done`.
+- Propose the next applicable stage. Wait for client integration where required. For an accepted terminal handoff propose `/dev-flow:done`.

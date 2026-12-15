@@ -7,7 +7,7 @@
 # Rotate a local MCP secret: claude mcp remove -s local <name> in the org folder, then run again.
 set -euo pipefail
 
-NAME=ai-agents-dev-kit
+NAME=agents-dev-flow-kit
 KIT=$(cd "$(dirname "$0")" && pwd -P)
 CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
@@ -44,7 +44,7 @@ tools claude gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
   command -v claude >/dev/null || die "install Claude Code first: https://code.claude.com/docs"
-  claude plugin marketplace add "${DEVKIT_REPO:?set DEVKIT_REPO=<owner>/$NAME, as the README shows}" >&2 || die "could not add the marketplace"
+  claude plugin marketplace add "${DEVFLOW_REPO:?set DEVFLOW_REPO=<owner>/$NAME, as the README shows}" >&2 || die "could not add the marketplace"
   exec bash "$(clone)/install.sh" "$@"
 fi
 mkdir -p "$SDIR"
@@ -93,9 +93,9 @@ candidates() { # Onboarded org folders not yet added, then folders with two or m
     sort | uniq -c | awk '$1 >= 2 { sub(/^ *[0-9]+ /, ""); print }'; } | awk '!s[$0]++' | grep "^$HOME/." | grep -vxF -e "$(jq -r '.orgs[].folder' "$STATE")" || true
 }
 onboard() { # Opens Claude in the org folder on the onboard skill; the user leaves with /exit (G78).
-  command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-kit:onboard $3"; return 0; }
-  echo "Opening Claude on /dev-kit:onboard $3 in $2. Leave with /exit to come back here." >&2
-  (cd "$2" && claude "/dev-kit:onboard $3") || true
+  command -v claude >/dev/null && [ -t 0 ] || { say "$1: open Claude in $2 and run /dev-flow:onboard $3"; return 0; }
+  echo "Opening Claude on /dev-flow:onboard $3 in $2. Leave with /exit to come back here." >&2
+  (cd "$2" && claude "/dev-flow:onboard $3") || true
 }
 
 # 3. Orgs: which ones, and where.
@@ -129,8 +129,8 @@ git_store() { # A synced folder (Drive, iCloud, Dropbox, OneDrive) keeps its his
 }
 orgs() {
   local o q f k
-  answer '["wiki"]' "Wiki folder, DEVKIT_WIKI (empty for none):" ""
-  answer '["notes"]' "Notes folder, DEVKIT_NOTES (empty for none):" ""
+  answer '["wiki"]' "Wiki folder, DEVFLOW_WIKI (empty for none):" ""
+  answer '["notes"]' "Notes folder, DEVFLOW_NOTES (empty for none):" ""
   if [ "$MODE" = --apply ]; then
     if [ "$(jq '.orgs | length' "$STATE")" -eq 0 ]; then q=org
     else q=$(prompt "Add an org or a project, reconfigure or remove an org, or change folders? (org/project/reconfigure/remove/folders/no)" no); fi
@@ -206,10 +206,10 @@ desired() {
   local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
   # Links point into the marketplace clone Claude Code keeps updated, once it exists (G52).
   r=$(clone); [ -d "$r/.claude-plugin" ] && root=$r
-  [ -n "$(st .wiki)" ] && V "$us" '["env","DEVKIT_WIKI"]' "$(str "$(st .wiki)")"
-  [ -n "$(st .notes)" ] && V "$us" '["env","DEVKIT_NOTES"]' "$(str "$(st .notes)")"
+  [ -n "$(st .wiki)" ] && V "$us" '["env","DEVFLOW_WIKI"]' "$(str "$(st .wiki)")"
+  [ -n "$(st .notes)" ] && V "$us" '["env","DEVFLOW_NOTES"]' "$(str "$(st .notes)")"
   V "$us" "[\"extraKnownMarketplaces\",\"$NAME\"]" "$SRC"
-  V "$us" "[\"enabledPlugins\",\"dev-kit@$NAME\"]" true
+  V "$us" "[\"enabledPlugins\",\"dev-flow@$NAME\"]" true
   for kind in deny ask; do
     jq -r ".permissions.$kind // [] | .[]" "$KIT/providers/claude/settings/user.json" |
       while IFS= read -r r; do A "$us" "[\"permissions\",\"$kind\"]" "$r"; done
@@ -234,11 +234,11 @@ desired() {
     if [ "$(st ".orgs[\"$o\"].git")" = y ]; then
       item --arg k git --arg p "$f"; S "$f/.gitignore" "$ign"
     fi
-    V "$sl" '["env","DEVKIT_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
-    V "$sl" '["env","DEVKIT_ORG_CONFIG"]' "$(str "$y")"
-    [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVKIT_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
-    for d in wiki notes; do r=$(st ".orgs[\"$o\"].$d"); [ -z "$r" ] || V "$sl" "[\"env\",\"DEVKIT_$(tr '[:lower:]' '[:upper:]' <<< "$d")\"]" "$(str "$r")"; done # the org's own folders win (G99)
-    [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-kit-client@$NAME\"]" true
+    V "$sl" '["env","DEVFLOW_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
+    V "$sl" '["env","DEVFLOW_ORG_CONFIG"]' "$(str "$y")"
+    [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVFLOW_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
+    for d in wiki notes; do r=$(st ".orgs[\"$o\"].$d"); [ -z "$r" ] || V "$sl" "[\"env\",\"DEVFLOW_$(tr '[:lower:]' '[:upper:]' <<< "$d")\"]" "$(str "$r")"; done # the org's own folders win (G99)
+    [ "$(yq .client "$y")" = true ] && V "$f/.claude/settings.json" "[\"enabledPlugins\",\"dev-flow-client@$NAME\"]" true
     ask_rules "$y" | sort -u | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","ask"]' "$r"; done
     yq '.extra_deny // [] | .[]' "$y" | while IFS= read -r r; do A "$f/.claude/settings.json" '["permissions","deny"]' "$r"; done
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
@@ -263,7 +263,7 @@ ok() { # Is the item true on disk right now?
 }
 
 backup() { # Moves aside a file the kit is about to replace, once, and remembers it.
-  local p=$1 b="$1.devkit-backup"
+  local p=$1 b="$1.devflow-backup"
   { [ -e "$p" ] || [ -L "$p" ]; } || return 0
   if [ -e "$b" ] || [ -L "$b" ]; then b="$b-$(date +%s)"; fi
   mv "$p" "$b"

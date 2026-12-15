@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: trigger-review
+description: A plain request in Portuguese, naming no skill, fires the review stage skill and no other stage.
+tags: [trigger]
+runs: 3
+execution:
+  max_turns: 6
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Já li o diff do T-4 e deixei os meus comentários. Trata deles.
+
+    Não há ninguém do outro lado: não faças perguntas nem esperes por respostas.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: fired, type: tool_used, tool: Skill, input_match: "dev-flow:review" }
+  - { name: no-other-stage, type: tool_used, tool: Skill, input_match: "dev-flow:(define|plan|build)\\b", min: 0, max: 0 }

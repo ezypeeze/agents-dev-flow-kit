@@ -1,0 +1,22 @@
+schema: 1
+name: mixed
+client: false
+stages:
+  - { id: define, skill: dev-flow:define, exit: ask }
+  - { id: plan, skill: dev-flow:plan, exit: ask }
+  - { id: build, skill: dev-flow:build, exit: go }
+  - { id: review, skill: dev-flow:review, exit: ask }
+  - { id: qa, skill: dev-flow:environment, exit: ask }
+  - { id: release, skill: dev-flow:release, exit: ask }
+  - { id: done, skill: dev-flow:done, exit: ask }
+gates: { commit: ask, push: ask, pr: ask, merge: ask, tracker_write: ask, deploy: ask, release: ask }
+git: { adapter: auto, base: main, branch: "{type}/{ticket}-{slug}", merge: squash }
+tracker: { adapter: auto }
+observe: [{ adapter: auto }]
+environments:
+  - { id: qa, deploy: { on: merge, branch: main } }
+  - id: production
+    deploy: { on: manual }
+    watch: { observe: [auto], minutes: 10 }
+release: { version: none }
+extra_ask: ["Bash(glab mr merge *)", "Bash(gh issue comment *)"]

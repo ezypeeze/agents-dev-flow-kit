@@ -1,6 +1,6 @@
 # Local adapter
 
-Tickets are markdown files in `<org folder>/.tickets/<KEY>.md` (the org folder is the folder of `$DEVKIT_ORG_CONFIG`'s parent `.claude/`). Client orgs use the same file format for their local notes. The folder is never versioned (G42, G79).
+Tickets are markdown files in `<org folder>/.tickets/<KEY>.md` (the org folder is the folder of `$DEVFLOW_ORG_CONFIG`'s parent `.claude/`). Client orgs use the same file format for their local notes. The folder is never versioned (G42, G79).
 
 ```markdown
 ---

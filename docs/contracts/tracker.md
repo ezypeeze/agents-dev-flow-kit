@@ -1,6 +1,6 @@
 # Tracker contract (G61, G74)
 
-Use `dev-kit:tracker` with a pinned recipe or `tracker.adapter: auto` ([adapter contract](adapter.md)). Resolve a URL or scoped key independently of the Git host. A multi-repo ticket keeps its source. Verify the destination before writes and move it only when every applicable repo is ready. Keep machine-specific values in `CLAUDE.local.md`.
+Use `dev-flow:tracker` with a pinned recipe or `tracker.adapter: auto` ([adapter contract](adapter.md)). Resolve a URL or scoped key independently of the Git host. A multi-repo ticket keeps its source. Verify the destination before writes and move it only when every applicable repo is ready. Keep machine-specific values in `CLAUDE.local.md`.
 
 | Operation | Input | Output | Notes |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-<!-- dev-kit pull request template. Written in the org's language.prs. A repo's own PR template wins over this one. -->
+<!-- dev-flow pull request template. Written in the org's language.prs. A repo's own PR template wins over this one. -->
 <!-- Title: a conventional commit subject, e.g. "feat(orders): export notes as markdown" -->
 
 ## What

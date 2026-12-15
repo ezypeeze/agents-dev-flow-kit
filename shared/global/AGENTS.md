@@ -19,7 +19,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 
 ## Autonomy
 
-- The org's `org.yaml` is `$DEVKIT_ORG_CONFIG` (else `.claude/org.yaml` in the session's folder or above). Its gates are binding: `go` means do it and report at the end; `ask` means stop for the user's yes.
+- The org's `org.yaml` is `$DEVFLOW_ORG_CONFIG` (else `.claude/org.yaml` in the session's folder or above). Its gates are binding: `go` means do it and report at the end; `ask` means stop for the user's yes.
 - An ask without a matching native permission prompt requires an explicit yes in the session before the action. Discovery grants no permission. Never switch tools to bypass a gate.
 - When the user is away or says to carry on, continue with whatever needs no money, server, secret or merge, and list at the end what only they can decide.
 - When you need the user mid-way, ask in the session and stop.
@@ -60,8 +60,8 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 
 ## Knowledge
 
-- Before planning or deciding, search the wiki (`$DEVKIT_WIKI`), the notes (`$DEVKIT_NOTES`) and the org's knowledge sources (skill `wiki`). If the work contradicts a note, stop and show the user both versions.
+- Before planning or deciding, search the wiki (`$DEVFLOW_WIKI`), the notes (`$DEVFLOW_NOTES`) and the org's knowledge sources (skill `wiki`). If the work contradicts a note, stop and show the user both versions.
 - Where a fact goes: how to build, run and test a repo goes in the repo's `AGENTS.md` and `docs/references/`, and its product spec, when it keeps one (`docs/functional/`, `docs/technical/`, ADRs), stays in the repo and changes in the same PR as the code; what and why about a business or a client, and what crosses repos, goes in the wiki (skill `wiki`), which summarises a repo's spec and links to it; private notes, ideas and unconfirmed facts go in the notes; how the kit or an org works goes in a PR to the kit (skill `save-lesson`).
 - One owner per fact. Values that change never go in the wiki.
 
-@~/.config/ai-agents-dev-kit/local.md
+@~/.config/agents-dev-flow-kit/local.md

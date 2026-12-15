@@ -25,7 +25,7 @@ Do not branch, commit, push or open a PR: the user sequences docs changes. Leave
 
 ## Local-only mode (client repos)
 
-Use it when `yq '.client' "$DEVKIT_ORG_CONFIG"` prints `true`, or when the user says the docs must stay out of git.
+Use it when `yq '.client' "$DEVFLOW_ORG_CONFIG"` prints `true`, or when the user says the docs must stay out of git.
 
 - Never create or change a tracked file: the repo's own `AGENTS.md`, `CLAUDE.md` and `docs/` stay as they are, and are input you read.
 - The index goes in `CLAUDE.local.md` at the repo root (Claude Code reads it natively; there is no `AGENTS.local.md`), with the same skeleton. References go in `docs/references/NN-topic.md` under names no tracked file uses.
@@ -93,7 +93,7 @@ Numbers are addresses other files hardcode, so they are stable.
 
 ## The index
 
-Fixed section order. Leave out any section the repo gives no evidence for; never invent content to fill one. End it with the line `<!-- dev-kit docs: <version> -->`, the `version` in `.claude-plugin/plugin.json` two folders above this skill's folder: session start compares it with the kit's changelog and says when a release changed the docs layout (B16).
+Fixed section order. Leave out any section the repo gives no evidence for; never invent content to fill one. End it with the line `<!-- dev-flow docs: <version> -->`, the `version` in `.claude-plugin/plugin.json` two folders above this skill's folder: session start compares it with the kit's changelog and says when a release changed the docs layout (B16).
 
 ```markdown
 # AGENTS.md: <repo-name>
@@ -153,7 +153,7 @@ No empty, speculative or issue-tracking files: a `known-issues.md` or `unknowns.
 
 ## Renaming and link rewriting
 
-The step that gets skipped, and skipping it is how the convention breaks things. After each rename, search the org folder (two levels above `$DEVKIT_ORG_CONFIG`) and the repo's siblings for the old path, not just the repo:
+The step that gets skipped, and skipping it is how the convention breaks things. After each rename, search the org folder (two levels above `$DEVFLOW_ORG_CONFIG`) and the repo's siblings for the old path, not just the repo:
 
 ```bash
 rg -l 'docs/references/<old-name>\.md' <org folder>
