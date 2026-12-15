@@ -14,7 +14,7 @@ SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
 STATE=$SDIR/state.json
 HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
 CODEX=${CODEX_HOME:-$HOME/.codex}
-REPO=${DEVFLOW_REPO:-ezypeeze/$NAME} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
+REPO=${DEVFLOW_REPO:-ezypeeze/agents-dev-flow-kit} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
 SCHEMA=$KIT/plugins/dev-flow/schema/org.schema.json
 MODE=${1:---apply}
 CHANGES=0 ORG="" NEW_ORGS=()
