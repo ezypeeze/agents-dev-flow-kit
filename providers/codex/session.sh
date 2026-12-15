@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Codex SessionStart (G104). Codex reads AGENTS.md only from the repo's root down and has no per-folder env, so this
-# prints what Claude Code gets from settings and the org folder: the DEVFLOW_ values, the org's instructions and,
-# in a client org, the client rules. Then the kit's own notices.
+# Codex SessionStart (G104, G105): the global rules and the user's local notes, then what Claude Code gets from settings
+# and the org folder (Codex reads AGENTS.md only from the repo's root down and has no per-folder env): the DEVFLOW_
+# values, the org's instructions and, in a client org, the client rules. Then the kit's own notices.
 kit=$(cd "$(dirname "$0")/../.." && pwd -P)
+cat "$kit/plugins/dev-flow/rules.md" "${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit/local.md" 2>/dev/null
 d=$(jq -r '.cwd // empty' 2>/dev/null); [ -d "$d" ] || d=$(pwd -P)
 start=$d
 while [ "$d" != / ] && [ ! -f "$d/.claude/org.yaml" ]; do d=$(dirname "$d"); done

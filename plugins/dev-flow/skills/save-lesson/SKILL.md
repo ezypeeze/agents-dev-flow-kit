@@ -14,7 +14,7 @@ Pick the most specific place that serves every case the lesson covers.
 | The lesson is about | It goes in |
 |---|---|
 | This user or this machine (habits, stack, tool quirks) | `~/.config/agents-dev-flow-kit/local.md` |
-| How any user should work with the agent, or a kit skill, agent, adapter or contract | the kit repo: `shared/global/AGENTS.md`, `plugins/dev-flow/skills/<name>/`, `plugins/dev-flow/agents/`, `docs/contracts/` |
+| How any user should work with the agent, or a kit skill, agent, adapter or contract | the kit repo: `plugins/dev-flow/rules.md` (the global rules), `plugins/dev-flow/skills/<name>/`, `plugins/dev-flow/agents/`, `docs/contracts/` |
 | How one org works (stages, gates, git, tracker, its own skills) | the org folder: `AGENTS.md`, `.claude/org.yaml` (`$DEVFLOW_ORG_CONFIG`), `.claude/skills/` |
 | Something about an org that must stay on the machine (accounts, IDs, URLs, a security flaw) | the org folder's `CLAUDE.local.md` |
 | Several repos of one project | the project folder's `AGENTS.md` |
