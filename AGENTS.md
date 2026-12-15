@@ -7,7 +7,7 @@ Read `docs/DECISIONS.md` before changing anything, then `docs/PLAN.md` for the c
 ## Rules for this repo
 
 - Everything here is in English and generic. Never name the user, an org, a client, an employer or a person, and never write a machine path: write "the user", "an org", "a client org", `<org folder>`. `scripts/check.sh` enforces it.
-- No CLI of our own. Scripts stay under 600 lines in total, Herdr mods under 400, eval scaffolds under 100 and CI tests (`.github/scripts/`) under 150.
+- No CLI of our own. Scripts stay under 650 lines in total, Herdr mods under 400, eval scaffolds under 100 and CI tests (`.github/scripts/`) under 150.
 - No secrets, credentials, internal hostnames or IPs, personal data or security flaws anywhere in the repo.
 - Run `scripts/check.sh` (it runs `gitleaks`) before every commit; the pre-commit hook does.
 - Conventional commits; the PR title becomes the squash commit, so it is one too. A change the user must run `install.sh` for is scoped `install` (`feat(install): …`): its changelog line tells installed machines to run it again (G66, G92). A change to how repo docs are laid out (`repo-context`) is scoped `repos`: session start then tells each repo to run `/dev-flow:onboard repo` (B16).

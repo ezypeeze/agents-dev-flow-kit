@@ -8,7 +8,7 @@ mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -
 export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none CODEX_HOME=$t/sandbox/.codex
 # A stand-in codex (G104) that records its calls; the user's own hook must survive the kit's.
 mkdir -p "$t/bin" "$CODEX_HOME" && export PATH=$t/bin:$PATH && echo '{"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' > "$CODEX_HOME/hooks.json"
-printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" > "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
+printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
 s=$CLAUDE_CONFIG_DIR/settings.json
 mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s" && echo '# mine' > "$CLAUDE_CONFIG_DIR/CLAUDE.md"
 fail() { echo "install test: $*"; exit 1; }
@@ -35,7 +35,8 @@ sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", w
 i || { cat "$t/out.log"; fail "the run with an org failed"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
-grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$CODEX_HOME/rules/dev-flow.rules" || fail "the org's ask rule is not a Codex rule"
+grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
+  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106)"
 jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
 # Switch the same org to discovery. No provider files are required, and explicit rules still apply.
 cp "$t/kit/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"

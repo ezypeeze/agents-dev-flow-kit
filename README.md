@@ -13,7 +13,12 @@ A generic kit that turns an AI coding agent into a ticket-driven development wor
 
 ## Install
 
-You need Claude Code or Codex (or both), `git`, `jq` and `yq` v4 ([mikefarah/yq](https://github.com/mikefarah/yq); the Python `yq` that some Linux distributions ship is a different tool). The installer offers to install `gitleaks` and `check-jsonschema` when they are missing. It runs on macOS and Linux.
+| Supported | |
+|---|---|
+| Systems | macOS and Linux (tested on macOS and Ubuntu); Windows through WSL 2 only, which is Linux |
+| Shell | `bash` 3.2 or later (the one macOS ships is enough) |
+| Agents | Claude Code, Codex, or both |
+| Tools | `git`, `jq` and `yq` v4 ([mikefarah/yq](https://github.com/mikefarah/yq); the Python `yq` that some Linux distributions ship is a different tool). The installer offers to install `gitleaks` and `check-jsonschema` when they are missing, with Homebrew where it is present |
 
 ```sh
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ezypeeze/agents-dev-flow-kit/main/install.sh)"
@@ -22,7 +27,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/ezypeeze/agents-dev-flow
 The command adds the marketplace to Claude Code (or to Codex when Claude Code is not installed) and runs the installer from the copy the agent keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/agents-dev-flow-kit` before `bash`; `DEVFLOW_REF=<branch or tag>` installs that branch or tag (for example to try `develop`), and the installer keeps it until it runs with `DEVFLOW_REF=` (empty). The installer then:
 
 1. checks your tools;
-2. enables the `dev-flow` plugin and links the global rules;
+2. enables the `dev-flow` plugin, which brings the global rules to every session through a hook, without touching your own `CLAUDE.md` or `AGENTS.md`;
 3. asks for your wiki and notes folders (both optional, see below) and which folders are your orgs;
 4. opens Claude in each org folder on `/dev-flow:onboard org`;
 5. asks in the terminal, with hidden input, for any token a local MCP server needs;
@@ -33,11 +38,11 @@ The command adds the marketplace to Claude Code (or to Codex when Claude Code is
 When Codex is installed, the installer asks once whether to set it up too. It then:
 
 - installs the same `dev-flow` plugin with `codex plugin`, so the skills are `$dev-flow:define`, `$dev-flow:onboard` and so on;
-- writes the agents as `~/.codex/agents/*.toml`;
-- adds the guard and a session-start hook to `~/.codex/hooks.json` (trust them once in `/hooks`); the hook tells each session the global rules, the org's instructions, the client rules and the `DEVFLOW_` values, which Codex has no per-folder setting for;
-- writes `~/.codex/rules/dev-flow.rules`: the kit's deny and ask rules, and every org's ask rules (gates), as command prefixes.
+- writes the agents as `~/.codex/agents/*.toml`, and adds the guard and a session-start hook to `~/.codex/hooks.json` (trust them once in `/hooks`); the hook gives each session the global rules, the client rules and the `DEVFLOW_` values;
+- makes each org folder Codex's project root (`project_root_markers` in `~/.codex/config.toml`), so a session in any repo or worktree of an org reads the org's `AGENTS.md` and its `.codex/` folder, as Claude Code reads the org's `.claude/`;
+- writes, in each org folder, `.codex/config.toml` with the org's MCP servers (from `.mcp.json`) and `.codex/rules/dev-flow.rules` with the org's gates; the kit's own deny and ask rules go to `~/.codex/rules/dev-flow.rules`. Codex asks once to trust each org folder: say yes, or its `.codex/` is not read.
 
-Codex differs in three ways: its rules are prefixes, so a rule with a wildcard in the middle is the guard's job; the ask rules of every org apply in every folder (asking more, never less); and an org's local MCP servers are set up for Claude Code only (add them to Codex with `codex mcp add`). Workflows and evals are Claude Code only.
+What still differs: Codex rules are command prefixes, so a deny rule with a wildcard in the middle is the guard's job, and an ask rule with one asks for its whole prefix (more often, never less); an MCP tool call cannot be made to ask, so a tracker write asks in the session; local MCP servers that need a token are set up for Claude Code only; a repo outside any org reads only the `AGENTS.md` files from the folder the session starts in down; and a wide build runs as subagents, since Codex has no workflow tool. Evals run in Claude Code; CI checks Codex with the real CLI.
 
 
 Run it again at any time. It only applies what is missing, and `--check` reports what would change. Run again, it asks what to do: add an org (folders already onboarded from a session come first) or a project, reconfigure or remove an org, or change folders (the shared wiki and notes, and an org's worktrees and own wiki or notes). Removing an org undoes what the kit applied there and keeps the org's own files; an org whose folder moved or vanished is asked about, never dropped silently. A new repo needs nothing from the installer: its first session says to run `/dev-flow:onboard repo`. `--uninstall` removes everything it created and restores the files it replaced.
