@@ -1,4 +1,4 @@
-# ai-agents-dev-kit
+# agents-dev-flow-kit
 
 A generic kit that turns an AI coding agent into a ticket-driven development workflow for any number of orgs: your own business, client work, or both. It has no CLI of its own and no org data in the repo.
 
@@ -17,19 +17,19 @@ You need Claude Code, `git`, `jq` and `yq` v4 ([mikefarah/yq](https://github.com
 
 ```sh
 OWNER=octocat   # the GitHub owner of this repo, or of your fork
-DEVKIT_REPO=$OWNER/ai-agents-dev-kit bash -c "$(curl -fsSL https://raw.githubusercontent.com/$OWNER/ai-agents-dev-kit/main/install.sh)"
+DEVFLOW_REPO=$OWNER/agents-dev-flow-kit bash -c "$(curl -fsSL https://raw.githubusercontent.com/$OWNER/agents-dev-flow-kit/main/install.sh)"
 ```
 
-`DEVKIT_REPO` tells the installer which repository to add as the marketplace, so a fork installs itself. The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. The installer then:
+`DEVFLOW_REPO` tells the installer which repository to add as the marketplace, so a fork installs itself. The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. The installer then:
 
 1. checks your tools;
-2. enables the `dev-kit` plugin and links the global rules;
+2. enables the `dev-flow` plugin and links the global rules;
 3. asks for your wiki and notes folders (both optional, see below) and which folders are your orgs;
-4. opens Claude in each org folder on `/dev-kit:onboard org`;
+4. opens Claude in each org folder on `/dev-flow:onboard org`;
 5. asks in the terminal, with hidden input, for any token a local MCP server needs;
 6. applies everything.
 
-Run it again at any time. It only applies what is missing, and `--check` reports what would change. Run again, it asks what to do: add an org (folders already onboarded from a session come first) or a project, reconfigure or remove an org, or change folders (the shared wiki and notes, and an org's worktrees and own wiki or notes). Removing an org undoes what the kit applied there and keeps the org's own files; an org whose folder moved or vanished is asked about, never dropped silently. A new repo needs nothing from the installer: its first session says to run `/dev-kit:onboard repo`. `--uninstall` removes everything it created and restores the files it replaced.
+Run it again at any time. It only applies what is missing, and `--check` reports what would change. Run again, it asks what to do: add an org (folders already onboarded from a session come first) or a project, reconfigure or remove an org, or change folders (the shared wiki and notes, and an org's worktrees and own wiki or notes). Removing an org undoes what the kit applied there and keeps the org's own files; an org whose folder moved or vanished is asked about, never dropped silently. A new repo needs nothing from the installer: its first session says to run `/dev-flow:onboard repo`. `--uninstall` removes everything it created and restores the files it replaced.
 
 ## Updates
 
@@ -37,13 +37,13 @@ Releases follow [semver](https://semver.org) and are listed in [CHANGELOG.md](CH
 
 ## Use
 
-Start a session in an org folder and name a stage: `/dev-kit:define DOM-12`, `/dev-kit:build DOM-12`, and so on. Each stage ends by proposing the next one. `/dev-kit:wide-build` runs a ticket that spans several repos as a workflow. It costs more tokens, so only you start it.
+Start a session in an org folder and name a stage: `/dev-flow:define DOM-12`, `/dev-flow:build DOM-12`, and so on. Each stage ends by proposing the next one. `/dev-flow:wide-build` runs a ticket that spans several repos as a workflow. It costs more tokens, so only you start it.
 
 ## Wiki and notes
 
 Agents search two folders of markdown before they plan or decide, and save there what is worth reusing (skill `wiki`). Both are optional; the installer asks for them.
 
-| | Wiki (`DEVKIT_WIKI`) | Notes (`DEVKIT_NOTES`) |
+| | Wiki (`DEVFLOW_WIKI`) | Notes (`DEVFLOW_NOTES`) |
 |---|---|---|
 | Holds | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, systems | Everything else: ideas, drafts, things to confirm, people by name |
 | Read by | You, agents, and possibly external assistants (a synced or shared folder) | You and agents only |
@@ -55,7 +55,7 @@ Any folder works, with any structure, language and properties: a plain folder, a
 
 ## Mixed workflows
 
-Run `/dev-kit:onboard org --reconfigure` for an existing org, then rerun the installer. Keep common defaults in `org.yaml`. Set `git.adapter` and/or `tracker.adapter` to `auto` where tools vary. For a discovered health source, use `observe: [{ adapter: auto }]` and reference it in the environment's `watch.observe: [auto]`. Named adapters keep their existing validation and permissions.
+Run `/dev-flow:onboard org --reconfigure` for an existing org, then rerun the installer. Keep common defaults in `org.yaml`. Set `git.adapter` and/or `tracker.adapter` to `auto` where tools vary. For a discovered health source, use `observe: [{ adapter: auto }]` and reference it in the environment's `watch.observe: [auto]`. Named adapters keep their existing validation and permissions.
 
 Onboard confirms exceptions by repo path in the org instructions or links an existing runbook. For example, these three repos could share one Git host:
 
@@ -67,7 +67,7 @@ Onboard confirms exceptions by repo path in the org instructions or links an exi
 
 If only QA becomes automatic, update that repo's QA instructions. Keep production and the other repos as configured. A shared ticket keeps its original tracker and closes only when all repos meet their own completion conditions.
 
-Discovery uses authenticated tools already available. List CLI prerequisites in `requires.cli` and provider write permissions in `extra_ask`. Check the generated rules after changing a pin. An uncovered ask requires confirmation in the session. See the [mixed fixture](providers/claude/plugins/dev-kit/evals/fixtures/orgs/mixed/) and [permission details](docs/contracts/adapter.md).
+Discovery uses authenticated tools already available. List CLI prerequisites in `requires.cli` and provider write permissions in `extra_ask`. Check the generated rules after changing a pin. An uncovered ask requires confirmation in the session. See the [mixed fixture](providers/claude/plugins/dev-flow/evals/fixtures/orgs/mixed/) and [permission details](docs/contracts/adapter.md).
 
 ## Extend
 
@@ -84,7 +84,7 @@ The kit should fit an org that works differently, through data and adapters, wit
 | Path | What it holds |
 |---|---|
 | `shared/` | Content that is not tied to one AI provider: skills, agents, the `org.yaml` schema, the global and client rules |
-| `providers/claude/` | Claude Code plugins (`dev-kit`, `dev-kit-client`), hooks, evals and user settings |
+| `providers/claude/` | Claude Code plugins (`dev-flow`, `dev-flow-client`), hooks, evals and user settings |
 | `templates/` | What onboard starts an org or a project from |
 | `herdr/` | Optional mods for the Herdr terminal |
 | `docs/` | Decisions (`DECISIONS.md`), the build plan, how to change a skill (`SKILLS.md`), and the tracker, git-host, stage and adapter contracts |
@@ -97,4 +97,4 @@ The kit should fit an org that works differently, through data and adapters, wit
 - Changing a skill, an agent or a workflow: [`docs/SKILLS.md`](docs/SKILLS.md).
 - Use [Conventional Commits](https://www.conventionalcommits.org). Scope a change that needs the installer to run again as `install`, for example `feat(install): …`.
 - Releases are cut by release-please. It keeps a release PR open with the next version and the changelog. Merging that PR tags the release.
-- To test a plugin change before you push it, run `claude --plugin-dir providers/claude/plugins/dev-kit`. To run the evals, see [`providers/claude/plugins/dev-kit/evals/README.md`](providers/claude/plugins/dev-kit/evals/README.md); they cost plan usage, so they never run in CI.
+- To test a plugin change before you push it, run `claude --plugin-dir providers/claude/plugins/dev-flow`. To run the evals, see [`providers/claude/plugins/dev-flow/evals/README.md`](providers/claude/plugins/dev-flow/evals/README.md); they cost plan usage, so they never run in CI.

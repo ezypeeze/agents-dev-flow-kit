@@ -1,7 +1,7 @@
 {
-  "name": "ai-agents-dev-kit",
+  "name": "agents-dev-flow-kit",
   "owner": {
-    "name": "ai-agents-dev-kit"
+    "name": "agents-dev-flow-kit"
   },
   "metadata": {
     "description": "A generic Claude Code kit: ticket stages, adapters, agents and the guard.",
@@ -9,13 +9,13 @@
   },
   "plugins": [
     {
-      "name": "dev-kit",
-      "source": "./providers/claude/plugins/dev-kit",
+      "name": "dev-flow",
+      "source": "./providers/claude/plugins/dev-flow",
       "description": "Ticket stages, shared skills, agents and the guard, for every session."
     },
     {
-      "name": "dev-kit-client",
-      "source": "./providers/claude/plugins/dev-kit-client",
+      "name": "dev-flow-client",
+      "source": "./providers/claude/plugins/dev-flow-client",
       "description": "Rules for orgs whose tracker and repos belong to a client."
     }
   ]

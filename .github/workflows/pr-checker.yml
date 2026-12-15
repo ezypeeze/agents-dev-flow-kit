@@ -45,10 +45,10 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Check
         env:
-          DENYLIST: ${{ secrets.DEVKIT_DENYLIST }}
+          DENYLIST: ${{ secrets.DEVFLOW_DENYLIST }}
         run: |
           printf '%s\n' "$DENYLIST" > "$RUNNER_TEMP/denylist.txt"
-          DEVKIT_DENYLIST="$RUNNER_TEMP/denylist.txt" scripts/check.sh
+          DEVFLOW_DENYLIST="$RUNNER_TEMP/denylist.txt" scripts/check.sh
       # On a copy with the links resolved, as the plugin cache holds them (G58, G90).
       - name: Validate the marketplace and its plugins
         run: |

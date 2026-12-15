@@ -1,4 +1,4 @@
-<!-- dev-kit commit rules. The subject and body are in the org's language.commits; the type keywords stay in English. -->
+<!-- dev-flow commit rules. The subject and body are in the org's language.commits; the type keywords stay in English. -->
 
 Format: Conventional Commits 1.0, `<type>(<scope>)!: <subject>`
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The kit's checks (G67, G82), run by the pre-commit hook (--staged) and by CI (whole history).
 #   scripts/check.sh [--staged]
-# Names come from outside the repo: $DEVKIT_DENYLIST (one word per line), the org names in the
+# Names come from outside the repo: $DEVFLOW_DENYLIST (one word per line), the org names in the
 # installer's state and the git author names, so the check itself names no one.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -49,8 +49,8 @@ done
 
 # No names, machine paths or emails anywhere in the repo (G71, G82).
 words=$(mktemp); trap 'rm -f "$words"' EXIT
-{ [ -f "${DEVKIT_DENYLIST:-$HOME/.config/ai-agents-dev-kit/denylist.txt}" ] && cat "${DEVKIT_DENYLIST:-$HOME/.config/ai-agents-dev-kit/denylist.txt}"
-  state=${XDG_CONFIG_HOME:-$HOME/.config}/ai-agents-dev-kit/state.json
+{ [ -f "${DEVFLOW_DENYLIST:-$HOME/.config/agents-dev-flow-kit/denylist.txt}" ] && cat "${DEVFLOW_DENYLIST:-$HOME/.config/agents-dev-flow-kit/denylist.txt}"
+  state=${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit/state.json
   [ -f "$state" ] && jq -r '.orgs | keys[]' "$state"
   git log --format='%an' 2>/dev/null; git config user.name
 } | tr ' ' '\n' | sed 's/[[:space:]]//g' | awk 'length($0) >= 3' | sort -u > "$words"

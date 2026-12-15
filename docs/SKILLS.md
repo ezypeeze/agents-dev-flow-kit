@@ -1,6 +1,6 @@
 # Changing a skill
 
-How to change a skill, an agent or a workflow in this kit so that the change is proven and not just written (B9). The evals and how to run them are in `providers/claude/plugins/dev-kit/evals/README.md`.
+How to change a skill, an agent or a workflow in this kit so that the change is proven and not just written (B9). The evals and how to run them are in `providers/claude/plugins/dev-flow/evals/README.md`.
 
 ## Prove it like code
 

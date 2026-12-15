@@ -1,0 +1,8 @@
+{
+  "name": "dev-flow",
+  "version": "0.1.0",
+  "description": "Ticket stages, shared skills, agents and the guard, for every session.",
+  "author": {
+    "name": "agents-dev-flow-kit"
+  }
+}

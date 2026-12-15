@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Find and save knowledge in the user's wiki ($DEVKIT_WIKI) and private notes ($DEVKIT_NOTES), whatever their structure, language and properties, and read the team's own sources (Confluence, Notion) by search, link or id; audit and tidy a messy wiki without losing content. Use before planning or deciding (search first), when a fact, decision or correction worth reusing comes up, at the end of every stage ("what we learned and where it goes"), and when the user asks to organise, clean up or start a wiki.
+description: Find and save knowledge in the user's wiki ($DEVFLOW_WIKI) and private notes ($DEVFLOW_NOTES), whatever their structure, language and properties, and read the team's own sources (Confluence, Notion) by search, link or id; audit and tidy a messy wiki without losing content. Use before planning or deciding (search first), when a fact, decision or correction worth reusing comes up, at the end of every stage ("what we learned and where it goes"), and when the user asks to organise, clean up or start a wiki.
 ---
 
 # Wiki and notes
@@ -9,13 +9,13 @@ Two stores, each optional (the variable is empty when the user has none):
 
 | Store | What goes there | Who reads it |
 |---|---|---|
-| `$DEVKIT_WIKI` | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, people's roles, systems. `$DEVKIT_WIKI_ORG` names the org's folder in it. | The user, agents, and possibly external assistants. |
-| `$DEVKIT_NOTES` | Everything else the user says: ideas, drafts, things to confirm, people by name, a watch list. | The user and agents only. |
+| `$DEVFLOW_WIKI` | Confirmed knowledge about a business or a client: domain, glossary, decisions and why, people's roles, systems. `$DEVFLOW_WIKI_ORG` names the org's folder in it. | The user, agents, and possibly external assistants. |
+| `$DEVFLOW_NOTES` | Everything else the user says: ideas, drafts, things to confirm, people by name, a watch list. | The user and agents only. |
 
 An org may have its own wiki or notes folder, a machine path the installer asks (`install.sh`, then `folders`) and sets in that org's settings, so the variables above always name the right folder (G99, G100). Where a folder lives (local, synced, shared) is the user's choice and responsibility: never question it, only keep the rules below.
 
 - **No wiki or notes set** (the variable is empty) and the user wants one: say it is set by running the install command from the kit's README again and choosing `folders`; until then, keep what must not be lost in the session's answer.
-- **No `$DEVKIT_WIKI_ORG` in an org session**: never write at the wiki's root. Offer the folder that carries the org's name, or a new one, and say `/dev-kit:onboard org --reconfigure` records it as `wiki_org`.
+- **No `$DEVFLOW_WIKI_ORG` in an org session**: never write at the wiki's root. Offer the folder that carries the org's name, or a new one, and say `/dev-flow:onboard org --reconfigure` records it as `wiki_org`.
 
 How to build, run, test and prove a repo is never here: it lives in the repo's `AGENTS.md` and `docs/references/`. How the kit or an org works goes through skill `save-lesson`.
 
@@ -31,7 +31,7 @@ The kit needs three things from a note: where a fact came from, when it was last
 
 ## Search first
 
-- Start from the store's index when it has one, then `rg -il '<term>' "$DEVKIT_WIKI" "$DEVKIT_NOTES"` and read the hits.
+- Start from the store's index when it has one, then `rg -il '<term>' "$DEVFLOW_WIKI" "$DEVFLOW_NOTES"` and read the hits.
 - Then the team's sources: `search` in each one `org.yaml` lists under `knowledge`.
 - If the work contradicts a note, stop and show the user both versions, with where each came from; never pick one silently.
 
@@ -70,7 +70,7 @@ When the user asks to organise, clean up, standardise or start a wiki, follow `t
 ## History
 
 Git is recommended for every wiki and notes folder, so any change can be undone; the installer offers it once per folder, and the user may say no. They change it whenever they ask, in any session:
-- **Start:** a folder that a sync service keeps (Google Drive, iCloud, Dropbox, OneDrive) gets its history outside it, where sync cannot break it: `git init --separate-git-dir "$HOME/.config/ai-agents-dev-kit/git/<folder name>.git" "<store>"`; any other folder, a plain `git init`. Then one commit of what is there.
+- **Start:** a folder that a sync service keeps (Google Drive, iCloud, Dropbox, OneDrive) gets its history outside it, where sync cannot break it: `git init --separate-git-dir "$HOME/.config/agents-dev-flow-kit/git/<folder name>.git" "<store>"`; any other folder, a plain `git init`. Then one commit of what is there.
 - **Stop:** stop committing. The history is deleted only when the user asks for that explicitly, after you show what goes (the `.git` folder, or the separate one).
 - A `.git` file that points at a missing folder (the store synced from another machine): say so and offer to start the history on this one.
 - Never bring it up again once the user said no, unless they ask.

@@ -67,12 +67,12 @@
         },
         {
           "type": "json",
-          "path": "providers/claude/plugins/dev-kit/.claude-plugin/plugin.json",
+          "path": "providers/claude/plugins/dev-flow/.claude-plugin/plugin.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "providers/claude/plugins/dev-kit-client/.claude-plugin/plugin.json",
+          "path": "providers/claude/plugins/dev-flow-client/.claude-plugin/plugin.json",
           "jsonpath": "$.version"
         }
       ],

@@ -11,7 +11,7 @@
     "schema": { "const": 1 },
     "name": { "$ref": "#/$defs/id" },
     "client": { "type": "boolean", "description": "true when the tracker and repos belong to a client (G42)." },
-    "wiki_org": { "type": "string", "description": "The org's folder name in $DEVKIT_WIKI and $DEVKIT_NOTES." },
+    "wiki_org": { "type": "string", "description": "The org's folder name in $DEVFLOW_WIKI and $DEVFLOW_NOTES." },
     "knowledge": {
       "type": "array", "description": "The team's knowledge sources (Confluence, Notion, ...) that agents search and read, never write (G99).",
       "items": {

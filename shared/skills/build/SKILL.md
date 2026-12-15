@@ -8,15 +8,15 @@ argument-hint: "<ticket>"
 
 Follows the six parts of every stage. Builders never commit: the user reviews the working tree first (G45).
 
-The ticket's folder, `$DEVKIT_WORKTREES/<ticket>/`, holds the build's memory outside any repo: `progress.md`, the ledger, and one `<repo>.diff` per worktree. The ledger is what survives a compacted or new session: trust it and `git status` over what you remember. It gets one line per event, appended as it happens:
+The ticket's folder, `$DEVFLOW_WORKTREES/<ticket>/`, holds the build's memory outside any repo: `progress.md`, the ledger, and one `<repo>.diff` per worktree. The ledger is what survives a compacted or new session: trust it and `git status` over what you remember. It gets one line per event, appended as it happens:
 - `Slice <repo>/<slice>: done — <commands run and their result>`
 - `Slice <repo>/<slice>: fix round <n>/3 — <findings, one line each>`
 - `Ruling: <what was decided> — <why> — <what it costs if wrong>`
 
 ## Entry
 
-- `dev-kit:tracker` `read`: the ticket needs criteria and an approved plan (in its comments or the local ticket file). If not, stop and propose `/dev-kit:plan`.
-- For each repo in the plan, create the worktree with `dev-kit:git-host` `branch` (absolute path under `$DEVKIT_WORKTREES/<ticket>/<repo>`). Copy the base checkout's gitignored `.env*` files into it with `cp` (never print them).
+- `dev-flow:tracker` `read`: the ticket needs criteria and an approved plan (in its comments or the local ticket file). If not, stop and propose `/dev-flow:plan`.
+- For each repo in the plan, create the worktree with `dev-flow:git-host` `branch` (absolute path under `$DEVFLOW_WORKTREES/<ticket>/<repo>`). Copy the base checkout's gitignored `.env*` files into it with `cp` (never print them).
 - Read `progress.md` when it exists and resume after the last slice it marks done; never redo one. Otherwise create it with `# Progress — <ticket>`.
 - Write a completion condition the user can paste as `/goal …` for an unattended build: all build criteria proved, applicable checks passed, nothing committed, a turn limit. Only the user types `/goal`.
 
@@ -28,7 +28,7 @@ The ticket's folder, `$DEVKIT_WORKTREES/<ticket>/`, holds the build's memory out
 4. Run `/simplify`, then `/code-review high --fix` (Claude Code's bundled commands; when one is missing, because bundled skills are off or a project or personal skill of the same name replaces it, say so and give the diff files to a review subagent instead); add `/security-review` when the ticket touches a trust boundary (HTTP, auth, uploads, queues, webhooks, secrets).
 5. Always run the `verifier` subagent, however small the change, with the criteria due at build and the diff files: tests you or a builder ran are not the proof. It proves each criterion with a check that could fail and reports pass or fail with the evidence. A failed criterion goes back to its slice's builder as in step 3.
 
-Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-kit:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths and only the checks due at build. Keep later proofs in the plan. It runs steps 1, 2, 3 and 5 for every slice: diff files beside the worktrees, up to three fix rounds (the third on opus) and the verifier. Read its result, ledger each slice, its rounds and the builders' `Ruling:` lines, take findings still open to the Gate, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
+Wide tickets (the plan spans several repos or many criteria): when the user types `/dev-flow:wide-build`, pass it `args` from the approved plan, `{ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria: [ids]}]}` with absolute worktree paths and only the checks due at build. Keep later proofs in the plan. It runs steps 1, 2, 3 and 5 for every slice: diff files beside the worktrees, up to three fix rounds (the third on opus) and the verifier. Read its result, ledger each slice, its rounds and the builders' `Ruling:` lines, take findings still open to the Gate, then do step 4 yourself. Never start it unasked: it costs far more tokens than subagents (G55).
 
 ## Exit proof
 
@@ -40,8 +40,8 @@ Wide tickets (the plan spans several repos or many criteria): when the user type
 
 ## Where we are
 
-- `dev-kit:tracker` `tick` only criteria already proved, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-kit:tracker`, Friction ideas).
+- `dev-flow:tracker` `tick` only criteria already proved, then `comment`: what changed per repo, what was verified, the ledger's rulings, what is left. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
 
 ## Next
 
-- `/dev-kit:review <ticket>`: the user reads the working-tree diff against the base and leaves review comments.
+- `/dev-flow:review <ticket>`: the user reads the working-tree diff against the base and leaves review comments.

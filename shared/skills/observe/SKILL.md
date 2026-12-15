@@ -7,9 +7,9 @@ description: Check an environment's health after a deploy or on request - new er
 
 Read-only. Never change a dashboard, an alert or a service.
 
-`$DEVKIT_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-kit:onboard org`, and stop: never guess a tracker, a host or a gate.
+`$DEVFLOW_ORG_CONFIG` is the org's `org.yaml`; when it is unset, use `.claude/org.yaml` in the session's folder or the nearest folder above it. With none, say so in one line, propose `/dev-flow:onboard org`, and stop: never guess a tracker, a host or a gate.
 
-1. Read the services: `yq '.observe' "$DEVKIT_ORG_CONFIG"` (each `adapter` and optional `server`) and, for a watch, the environment's `watch` (`observe` list and `minutes`). Projects, dashboards, zones and URLs are in the org's `CLAUDE.local.md`.
+1. Read the services: `yq '.observe' "$DEVFLOW_ORG_CONFIG"` (each `adapter` and optional `server`) and, for a watch, the environment's `watch` (`observe` list and `minutes`). Projects, dashboards, zones and URLs are in the org's `CLAUDE.local.md`.
 2. For a watch, use only its listed sources. Resolve `auto` from the repo's runbook, instrumentation and connected read-only tools. Confirm service, environment and version. Follow the pinned or matching recipe in the org's `.claude/adapters/observe/` first, then this skill's `adapters/`. Without a recipe in auto mode, inspect the available query tools and use the read-only one for the confirmed target.
 3. Compare equal windows before and after the actual deployment time. Report missing access, an ambiguous service, missing data or an incomplete watch as **unknown**. A required watch stays pending until verified.
 
