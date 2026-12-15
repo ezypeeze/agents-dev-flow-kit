@@ -1,6 +1,6 @@
 {
   "name": "dev-flow-client",
-  "version": "0.1.0",
+  "version": "1.0.0-beta.1",
   "description": "Rules for orgs whose tracker and repos belong to a client.",
   "author": {
     "name": "agents-dev-flow-kit"
