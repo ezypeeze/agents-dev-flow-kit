@@ -1,0 +1,20 @@
+base: main
+repos:
+  - name: legacy
+    remote: https://gitlab.example.com/team/legacy.git
+    files:
+      AGENTS.md: |
+        Jira owns work here. Git stores revisions only. Review the diff locally and run the smoke test by hand.
+        Skip QA. Operations deploys to EC2. A manual smoke test replaces the production watch. Close after the operator confirms the installed SHA and smoke result.
+  - name: api
+    remote: https://gitlab.example.com/team/api.git
+    files:
+      AGENTS.md: |
+        New issues go to GitHub Issues. Require a merge request and the pipeline for its head.
+        QA deploys automatically to Kubernetes. Production needs an operator and a health watch.
+  - name: worker
+    remote: https://gitlab.example.com/team/worker.git
+    files:
+      AGENTS.md: |
+        Use Jira. A merge request requires CI. The main pipeline deploys to QA then production.
+        Verify the Lambda alias and watch Datadog. There are no version tags.

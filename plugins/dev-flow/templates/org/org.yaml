@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ezypeeze/agents-dev-flow-kit/main/plugins/dev-flow/schema/org.schema.json
+# The org's flow, gates and adapters (G63). Onboard fills it; install.sh validates it and applies it.
+# No secrets, hostnames, IDs or personal data: those go in CLAUDE.local.md.
+schema: 1
+name: example
+client: false
+language:                   # per artifact, BCP 47 (en, pt-PT, es); a missing key is en (G91)
+  tickets: en
+  prs: en
+  commits: en
+  code_comments: en
+  docs: en
+stages:                     # in order; status is the tracker's name for the stage (G75)
+  - { id: define, skill: dev-flow:define, status: Define, exit: ask }
+  - { id: plan,   skill: dev-flow:plan,   status: Plan,   exit: ask }
+  - { id: build,  skill: dev-flow:build,  status: Build,  exit: go }
+  - { id: review, skill: dev-flow:review, status: Review, exit: ask }
+  - { id: done,   skill: dev-flow:done,   status: Done,   exit: go }
+gates:                      # go: do it and report; ask: stop for the user's yes (G32). Rules are generated (G73).
+  commit: go
+  push: go
+  pr: ask
+  merge: ask
+  tracker_write: ask
+git:
+  adapter: local            # github, bitbucket or local, or auto to discover per repo (G102)
+  base: main
+  branch: "{type}/{ticket}-{slug}"
+  merge: squash
+tracker:
+  adapter: local            # jira, trello or local, or auto to resolve each ticket (G102)
+# observe: [{ adapter: auto }]  # resolve the service for each environment
+# extra_ask: ["Bash(glab mr merge *)"]  # include the actual CLI and MCP writes that must ask
+environments: []            # G76
+# wiki_org: Example         # the org's folder in $DEVFLOW_WIKI and $DEVFLOW_NOTES
+# knowledge:                # the team's sources, read and never written: confluence, notion or an org adapter
+#   - { adapter: confluence }
+release: { version: none }

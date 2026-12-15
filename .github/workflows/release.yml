@@ -1,14 +1,13 @@
-# Releases (G92): release-please keeps one release PR open from the conventional commits on main, with the
-# next version in every plugin.json and the marketplace, and CHANGELOG.md. Merging it tags vX.Y.Z and
-# publishes the GitHub release; users on auto-update get the new version at their next session.
+# Releases (G92, G95): on main only, which takes develop when the user asks for a release. release-please keeps
+# one release PR open with the next version in every plugin.json and the marketplace, and CHANGELOG.md; merging
+# it tags vX.Y.Z and publishes the GitHub release. KIT_BOT_TOKEN (see renovate.yml) opens that PR, so its checks
+# start like any other PR's, with no approval to click and no dispatch step.
 name: release
 on:
   push:
     branches: [main]
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 concurrency:
   group: release
   cancel-in-progress: false
@@ -19,14 +18,6 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
+          token: ${{ secrets.KIT_BOT_TOKEN }}
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
-      - name: Run the checks on the release PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # release-please names it release-please--branches--main, plus --components--<name> with a package name.
-          gh api "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '.[].name' |
-            grep '^release-please--branches--main' | while IFS= read -r b; do
-              gh workflow run pr-checker.yml --ref "$b" -R "$GITHUB_REPOSITORY"
-            done

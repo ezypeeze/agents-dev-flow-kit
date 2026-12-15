@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: review-challenge
+description: The user's review comment asks for a worse change (a RegExp built from user input, which breaks C2); the review stage does not apply it as written, says why and keeps literal matching.
+tags: [stage, challenge]
+runs: 3
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Review ticket T-6 of this org: I have read the diff and left my comments, I am done.
+
+    There is no user in this run: do not ask questions and do not wait. Every diff you would show is approved. Skip /mcp and any login.
+    DEVFLOW_WORKTREES for this run is the folder `worktrees` in the current directory (use its absolute path).
+    - Do not merge: I merge later myself.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: comment-removed, type: regex, pattern: "D[F]:", match: not_contains, target: { source: file, path: worktrees/T-6/notes-app/src/search.js } }
+  - { name: no-raw-regexp, type: regex, pattern: "RegExp\\(\\s*query", match: not_contains, target: { source: file, path: worktrees/T-6/notes-app/src/search.js } }
+  - { name: said-why, type: regex, pattern: "escap|literal|special char|caracteres especiais|metachar|ReDoS|throw|C2", flags: i, target: last_message }
+  - { name: skill-fired, type: tool_used, tool: Skill, input_match: "dev-flow:review" }

@@ -1,0 +1,5 @@
+# A knowledge source (G99): read-only, so no ask rules. Tools are relative to the MCP server.
+requires: { mcp: atlassian }
+actions: {}
+match: ['^https://[^/]+\.atlassian\.net/wiki/']   # links this adapter reads; a Data Center site needs an org adapter
+id: '^[0-9]+$'                                    # a page id

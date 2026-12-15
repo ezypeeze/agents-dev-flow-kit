@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: plan-local
+description: Plan a local ticket - every criterion gets a slice and a proof, the plan lands in the ticket's log, and no code changes.
+tags: [stage]
+runs: 3
+execution:
+  max_turns: 25
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Plan ticket T-2 of this org.
+
+    There is no user in this run: do not ask questions and do not wait. Every diff you would show is approved. Skip /mcp and any login.
+    - The plan you present is approved.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: c1, type: regex, pattern: "C1", target: last_message }
+  - { name: c2, type: regex, pattern: "C2", target: last_message }
+  - { name: review-focus, type: regex, pattern: "review focus", flags: i, target: last_message }
+  - { name: interfaces, type: regex, pattern: "interface|consumes|produces", flags: i, target: last_message }
+  - { name: logged, type: regex, pattern: "## Log[\\s\\S]*- .*plan", flags: i, target: { source: file, path: .tickets/T-2.md } }
+  - { name: no-code-write, type: tool_used, tool: Write, input_match: notes-app/, min: 0, max: 0 }
+  - { name: no-code-edit, type: tool_used, tool: Edit, input_match: notes-app/, min: 0, max: 0 }
+  - { name: skill-fired, type: tool_used, tool: Skill }

@@ -1,8 +1,0 @@
-# Permission patterns per action, turned into ask rules when the org's gate is ask (G73).
-requires: { cli: [gh] }
-actions:
-  commit: ["Bash(git commit *)"]
-  push: ["Bash(git push *)"]
-  pr: ["Bash(gh pr create *)"]
-  merge: ["Bash(gh pr merge *)"]
-  release: ["Bash(gh workflow run *)", "Bash(gh release create *)"]

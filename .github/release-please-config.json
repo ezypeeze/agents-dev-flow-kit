@@ -5,6 +5,7 @@
   "include-component-in-tag": false,
   "include-v-in-tag": true,
   "bump-minor-pre-major": true,
+  "pull-request-title-pattern": "chore: release ${version}",
   "changelog-sections": [
     {
       "type": "feat",
@@ -52,9 +53,11 @@
       "hidden": true
     }
   ],
+  "versioning": "prerelease",
+  "prerelease": true,
+  "prerelease-type": "beta",
   "packages": {
     ".": {
-      "package-name": "ai-agents-dev-kit",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {
@@ -64,12 +67,12 @@
         },
         {
           "type": "json",
-          "path": "providers/claude/plugins/dev-kit/.claude-plugin/plugin.json",
+          "path": "plugins/dev-flow/.claude-plugin/plugin.json",
           "jsonpath": "$.version"
         },
         {
           "type": "json",
-          "path": "providers/claude/plugins/dev-kit-client/.claude-plugin/plugin.json",
+          "path": "plugins/dev-flow-client/.claude-plugin/plugin.json",
           "jsonpath": "$.version"
         }
       ],

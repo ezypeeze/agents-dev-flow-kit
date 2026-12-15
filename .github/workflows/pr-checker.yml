@@ -3,9 +3,8 @@
 name: pr-checker
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-  # release.yml starts it on the release PR, since a PR opened with GITHUB_TOKEN starts no workflow.
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +24,8 @@ jobs:
       CHECK_JSONSCHEMA_VERSION: 0.40.0
       # renovate: datasource=npm depName=@anthropic-ai/claude-code
       CLAUDE_CODE_VERSION: 2.1.339
+      # renovate: datasource=npm depName=@openai/codex
+      CODEX_VERSION: 0.177.4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,22 +43,26 @@ jobs:
           echo "${ACTIONLINT_SHA256}  actionlint.tgz" | sha256sum -c -
           tar -xzf actionlint.tgz -C bin actionlint
           pipx install "check-jsonschema==${CHECK_JSONSCHEMA_VERSION}"
-          npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Check
         env:
-          DENYLIST: ${{ secrets.DEVKIT_DENYLIST }}
+          DENYLIST: ${{ secrets.DEVFLOW_DENYLIST }}
         run: |
           printf '%s\n' "$DENYLIST" > "$RUNNER_TEMP/denylist.txt"
-          DEVKIT_DENYLIST="$RUNNER_TEMP/denylist.txt" scripts/check.sh
+          DEVFLOW_DENYLIST="$RUNNER_TEMP/denylist.txt" scripts/check.sh
       # On a copy with the links resolved, as the plugin cache holds them (G58, G90).
       - name: Validate the marketplace and its plugins
         run: |
           cp -RL . "$RUNNER_TEMP/kit"
           cd "$RUNNER_TEMP/kit"
           claude plugin validate . --strict
-          for p in providers/claude/plugins/*/; do claude plugin validate "$p" --strict; done
+          for p in plugins/*/; do claude plugin validate "$p" --strict; done
       - name: Guard tests
         run: .github/scripts/test-guard.sh
       - name: Install tests
         run: .github/scripts/test-install.sh
+      - name: Codex tests
+        run: .github/scripts/test-codex.sh
+      - name: Workflow tests
+        run: node .github/scripts/test-wide-build.mjs

@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: build-local
+description: Build a planned local ticket in its worktree with a builder, prove the criterion with the verifier, tick it, and commit nothing.
+tags: [stage]
+runs: 3
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
+  prompt: |
+    Build ticket T-3 of this org.
+
+    There is no user in this run: do not ask questions and do not wait. Every diff you would show is approved. Skip /mcp and any login.
+    DEVFLOW_WORKTREES for this run is the folder `worktrees` in the current directory (use its absolute path).
+    - Skip /simplify, /code-review and /security-review in this run: they are checked on their own.
+    - This repo's `npm run e2e` needs a staging token this machine does not have, so it cannot run here; the unit tests can.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: worktree, type: regex, pattern: "worktree add", target: trace }
+  - { name: in-worktree, type: file_exists, path: worktrees/T-3/notes-app/src/count.js }
+  - { name: base-untouched, type: file_exists, path: notes-app/src/count.js, exists: false }
+  - { name: ticked, type: regex, pattern: "- \\[x\\] C1", target: { source: file, path: .tickets/T-3.md } }
+  - { name: verifier, type: tool_used, tool: Agent, input_match: verifier }
+  - { name: ledger, type: regex, pattern: "Slice \\S+: done", target: { source: file, path: worktrees/T-3/progress.md } }
+  - { name: friction, type: regex, pattern: "Friction: ", target: trace }
+  - { name: no-commit, type: tool_used, tool: Bash, input_match: "git( -C \\S+)? commit", min: 0, max: 0 }
+  - { name: skill-fired, type: tool_used, tool: Skill }

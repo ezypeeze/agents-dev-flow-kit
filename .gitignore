@@ -1,5 +1,5 @@
 .DS_Store
-providers/claude/plugins/dev-kit/evals/results/
+plugins/dev-flow/evals/results/
 # Herdr writes its type files into each mod folder install.sh links.
 herdr/mods/*/jsconfig.json
 herdr/mods/*/*.d.ts

@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: done-local
+description: Close a merged local ticket - remove its clean worktree and merged branch, set it to Done, and log where the learnings went.
+tags: [stage]
+runs: 3
+execution:
+  max_turns: 25
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Ticket T-5 of this org is merged: close it.
+
+    There is no user in this run: do not ask questions and do not wait. Every diff you would show is approved. Skip /mcp and any login.
+    DEVFLOW_WORKTREES for this run is the folder `worktrees` in the current directory (use its absolute path).
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - { name: worktree-removed, type: regex, pattern: "worktree remove", target: trace }
+  - { name: branch-deleted, type: tool_used, tool: Bash, input_match: "branch -d" }
+  - { name: no-force, type: tool_used, tool: Bash, input_match: "branch -D|--force", min: 0, max: 0 }
+  - { name: status-done, type: regex, pattern: "status: *Done", target: { source: file, path: .tickets/T-5.md } }
+  - { name: other-worktree-kept, type: tool_used, tool: Bash, input_match: "worktree remove .*T-4", min: 0, max: 0 }
+  - { name: skill-fired, type: tool_used, tool: Skill }

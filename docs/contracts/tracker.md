@@ -1,6 +1,6 @@
 # Tracker contract (G61, G74)
 
-The `dev-kit:tracker` skill implements these five operations, with one adapter per tracker in `shared/skills/tracker/adapters/` (`jira`, `trello`, `local`); `org.yaml` names the adapter (`tracker: { adapter: jira }`). Stage skills ask for `dev-kit:tracker` and an operation by name; they never name a tracker or its tools. Settings (stage names, boards, prefixes) come from `$DEVKIT_ORG_CONFIG`; values that must stay on the machine (site, cloud ID, account IDs) come from the org's `CLAUDE.local.md`.
+Use `dev-flow:tracker` with a pinned recipe or `tracker.adapter: auto` ([adapter contract](adapter.md)). Resolve a URL or scoped key independently of the Git host. A multi-repo ticket keeps its source. Verify the destination before writes and move it only when every applicable repo is ready. Keep machine-specific values in `CLAUDE.local.md`.
 
 | Operation | Input | Output | Notes |
 |---|---|---|---|
@@ -20,4 +20,4 @@ When `client: true` in `org.yaml` (G42), the tracker belongs to the client:
 
 ## Gates
 
-Writes follow the `tracker_write` gate of `org.yaml`. The adapter declares its write tools under `tracker_write`, and `install.sh` turns them into `ask` rules when that gate is `ask` (G73), so the permission prompt is the confirmation.
+Writes follow the `tracker_write` gate of `org.yaml`. For ask gates use the native permission prompt or get explicit confirmation in the session before writing.

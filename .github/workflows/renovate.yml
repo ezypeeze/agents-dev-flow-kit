@@ -1,6 +1,7 @@
 # Renovate, self-hosted (G93): keeps the pinned actions and tools in .github/ current, from .github/renovate.json.
-# RENOVATE_TOKEN is a fine-grained token for this repo only (read and write: contents, pull requests, issues,
-# workflows, commit statuses; read: Dependabot alerts). Its PRs start pr-checker, which a GITHUB_TOKEN PR would not.
+# KIT_BOT_TOKEN, shared with release.yml, is a fine-grained token for this repo only (read and write: contents,
+# pull requests, issues, workflows, commit statuses; read: Dependabot alerts). PRs it opens start pr-checker, which
+# a GITHUB_TOKEN PR would not.
 name: renovate
 on:
   schedule:
@@ -18,7 +19,7 @@ jobs:
     steps:
       - uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
         with:
-          token: ${{ secrets.RENOVATE_TOKEN }}
+          token: ${{ secrets.KIT_BOT_TOKEN }}
         env:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_ONBOARDING: "false"

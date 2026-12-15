@@ -1,0 +1,5 @@
+# A knowledge source (G99): read-only, so no ask rules. Tools are relative to the MCP server.
+requires: { mcp: notion }
+actions: {}
+match: ['^https://([^/]+\.)?notion\.(so|site)/']  # links this adapter reads
+id: '^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$'   # a page or block id

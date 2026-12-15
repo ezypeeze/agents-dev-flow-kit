@@ -5,21 +5,63 @@ set -uo pipefail
 src=$(cd "$(dirname "$0")/../.." && pwd)
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$t/kit"
-export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none
+export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none CODEX_HOME=$t/sandbox/.codex
+# A stand-in codex (G104) that records its calls; the user's own hook must survive the kit's.
+mkdir -p "$t/bin" "$CODEX_HOME" && export PATH=$t/bin:$PATH && echo '{"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' > "$CODEX_HOME/hooks.json"
+printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
 s=$CLAUDE_CONFIG_DIR/settings.json
-mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s"
+mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s" && echo '# mine' > "$CLAUDE_CONFIG_DIR/CLAUDE.md"
 fail() { echo "install test: $*"; exit 1; }
 i() { "$t/kit/install.sh" "$@" < /dev/null > "$t/out.log" 2>&1; }
 
 i || { cat "$t/out.log"; fail "the first run failed"; }
-[ -L "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "the global rules are not linked"
-jq -e '.enabledPlugins["dev-kit@ai-agents-dev-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
+[ "$(cat "$CLAUDE_CONFIG_DIR/CLAUDE.md")" = "# mine" ] || fail "the user's own global instructions were changed (G105)"
+jq -e '.enabledPlugins["dev-flow@agents-dev-flow-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
   fail "the user settings were not merged"
+[ ! -e "$CODEX_HOME/AGENTS.md" ] && [ -f "$CODEX_HOME/config.toml" ] && python3 -c 'import sys,tomllib; [tomllib.load(open(f,"rb"))["developer_instructions"] for f in sys.argv[1:]]' "$CODEX_HOME"/agents/*.toml &&
+  jq -e '(.hooks.PreToolUse | length == 2) and .hooks.Stop and (.hooks.SessionStart[0].hooks[0].command | test("session.sh"))' "$CODEX_HOME/hooks.json" >/dev/null &&
+  grep -qF 'prefix_rule(pattern=["git","push","--force"], decision="forbidden")' "$CODEX_HOME/rules/dev-flow.rules" || { cat "$t/out.log"; fail "Codex was not set up"; }
 { i && grep -q "Nothing to change" "$t/out.log"; } || { cat "$t/out.log"; fail "a second run changed something"; }
 i --check || { cat "$t/out.log"; fail "--check is not clean after a run"; }
 jq 'del(.permissions.deny[0])' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
 i --check && fail "--check missed a removed deny rule"
+# An org with its own git-host adapter (G98) and an extra deny rule: both reach the org's settings.
+o=$t/sandbox/org && mkdir -p "$o/.claude/adapters/git-host" "$o/r1/.git" "$o/r2/.git"
+sed 's/adapter: local, base/adapter: forge, base/' "$t/kit/plugins/dev-flow/evals/fixtures/orgs/local-only/expected.org.yaml" > "$o/.claude/org.yaml"
+printf 'extra_deny: ["Bash(vault kv get *)"]\nknowledge: [{ adapter: confluence }]\n' >> "$o/.claude/org.yaml"
+printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
+st=$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
+sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", wiki: ($f + "/w")}'
+i || { cat "$t/out.log"; fail "the run with an org failed"; }
+jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
+  { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
+grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
+  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106)"
+jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
+# Switch the same org to discovery. No provider files are required, and explicit rules still apply.
+cp "$t/kit/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
+i || { cat "$t/out.log"; fail "discovery run failed"; }
+jq -e '.permissions.ask | index("Bash(git merge *)") and index("Bash(glab mr merge *)") and
+  index("Bash(gh issue comment *)") and index("Bash(gh pr merge *)") and (index("Bash(forge merge *)") == null)' "$o/.claude/settings.json" >/dev/null ||
+  { cat "$t/out.log"; fail "discovery rules were not applied"; }
+i --check || fail "discovery did not converge"
+# Tracker and observe discovery must not displace a pinned Git host's rules.
+yq -i '.git.adapter = "forge"' "$o/.claude/org.yaml"
+i || fail "mixed discovery failed"
+jq -e '.permissions.ask | index("Bash(forge merge *)") and (index("Bash(git merge *)") == null)' "$o/.claude/settings.json" >/dev/null ||
+  fail "discovery replaced a pinned Git host"
+# A missing pinned recipe is still an error, even with other providers discovered.
+yq -i '.tracker.adapter = "missing"' "$o/.claude/org.yaml"
+{ i && grep -q "missing adapter" "$t/out.log"; } || fail "install failed or applied an unknown pinned tracker"
+jq -e '.permissions.ask | index("Bash(forge merge *)")' "$o/.claude/settings.json" >/dev/null || fail "lost prior rules"
+# G100: a vanished org folder is reported, not looped on or dropped, with no terminal; a removed org is undone.
+mv "$o" "$o.gone"; { i && grep -q "solo: its folder .* is gone" "$t/out.log" && jq -e '.orgs.solo' "$st" > /dev/null; } ||
+  { cat "$t/out.log"; fail "a vanished org folder was not just reported"; }
+mv "$o.gone" "$o"; sj 'del(.orgs.solo)'; i || { cat "$t/out.log"; fail "the run after removing an org failed"; }
+[ ! -e "$o/.claude/settings.local.json" ] && ! grep -q forge "$o/.claude/settings.json" 2>/dev/null || fail "removing an org left its settings"
 i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
-[ ! -e "$CLAUDE_CONFIG_DIR/CLAUDE.md" ] || fail "--uninstall left the global link"
+[ "$(cat "$CLAUDE_CONFIG_DIR/CLAUDE.md")" = "# mine" ] || fail "--uninstall changed the user's global instructions"
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
+jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$CODEX_HOME/hooks.json" > /dev/null && [ ! -e "$CODEX_HOME/config.toml" ] &&
+  [ ! -e "$CODEX_HOME/rules/dev-flow.rules" ] || fail "--uninstall did not undo Codex"
 echo "install tests: passed"
