@@ -14,7 +14,7 @@ SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
 STATE=$SDIR/state.json
 HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
 CODEX=${CODEX_HOME:-$HOME/.codex}
-REPO=${DEVFLOW_REPO:-ezypeeze/$NAME} # the kit's GitHub repo; a fork sets its own
+REPO=${DEVFLOW_REPO:-ezypeeze/$NAME} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
 SCHEMA=$KIT/plugins/dev-flow/schema/org.schema.json
 MODE=${1:---apply}
 CHANGES=0 ORG="" NEW_ORGS=()
@@ -47,8 +47,8 @@ yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mike
 tools $(command -v codex >/dev/null || echo claude) gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
-  if command -v claude >/dev/null; then claude plugin marketplace add "$REPO" >&2 && r=$(clone) || die "could not add the marketplace"
-  elif command -v codex >/dev/null; then codex plugin marketplace add "$REPO" >&2 && r=$(cxclone) || die "could not add the marketplace"
+  if command -v claude >/dev/null; then claude plugin marketplace add "$REPO${DEVFLOW_REF:+#$DEVFLOW_REF}" >&2 && r=$(clone) || die "could not add the marketplace"
+  elif command -v codex >/dev/null; then codex plugin marketplace add "$REPO" ${DEVFLOW_REF:+--ref "$DEVFLOW_REF"} >&2 && r=$(cxclone) || die "could not add the marketplace"
   else die "install Claude Code (https://code.claude.com/docs) or Codex first"; fi
   exec bash "$r/install.sh" "$@"
 fi
@@ -209,7 +209,7 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
 
 codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot carry, where Codex reads it.
   local a d r
-  item --arg k cx --arg src "$(get "$SRC" '.source.repo // .source.path')"
+  item --arg k cx --arg src "$(get "$SRC" '.source.repo // .source.path')" --arg ref "$(get "$SRC" '.source.ref // ""')"
   L "$CODEX/AGENTS.md" "$1/shared/global/AGENTS.md"
   for a in "$1"/plugins/dev-flow/agents/*.md; do
     F "$CODEX/agents/$(basename "$a" .md).toml" "$(yq --front-matter=extract -o=json . "$a" | jq -r --arg b "$(awk 'f >= 2; /^---$/ { f++ }' "$a")" \
@@ -323,7 +323,7 @@ add_mcp() { # Asks each value with the input hidden for secrets; values never pa
 }
 
 apply() {
-  local i=$1 p
+  local i=$1 p ref; ref=$(get "$i" '.ref // ""')
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; ln -s "$(get "$i" .t)" "$p" ;;
     file | seed) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; get "$i" .c > "$p" ;;
@@ -331,7 +331,7 @@ apply() {
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
     mcp) add_mcp "$i" ;;
-    cx) { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
+    cx) { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
       say "Codex: trust the kit's hooks once in /hooks" ;;
   esac
   return 0
@@ -360,7 +360,8 @@ url=$(git -C "$KIT" remote get-url origin 2>/dev/null || true)
 case $url in
   # Also matches SSH host aliases such as git@github.com-work:owner/repo.git.
   *github.com*[:/]*/*) repo=${url%.git}; repo=${repo##*[:/]}; o=${url%.git}; o=${o%/*}; o=${o##*[:/]}
-    SRC=$(jq -nc --arg r "$o/$repo" '{source: {source: "github", repo: $r}, autoUpdate: true}') ;;
+    [ -z "${DEVFLOW_REF+x}" ] || st_set --arg r "$DEVFLOW_REF" '.ref = $r' # remembered, so a later run keeps it
+    SRC=$(jq -nc --arg r "$o/$repo" --arg f "$(st .ref)" '{source: ({source: "github", repo: $r} + if $f != "" then {ref: $f} else {} end), autoUpdate: true}') ;;
   *) SRC=$(jq -nc --arg p "$KIT" '{source: {source: "directory", path: $p}}')
     [ "$MODE" = --uninstall ] || say "no GitHub remote: the marketplace is the local clone, where symlinked skills do not load (G58)" ;;
 esac
