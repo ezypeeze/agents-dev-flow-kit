@@ -32,15 +32,15 @@ printf 'extra_deny: ["Bash(vault kv get *)"]\nknowledge: [{ adapter: confluence 
 printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
 st=$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
 sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", wiki: ($f + "/w")}'
-i || { cat "$t/out.log"; fail "the run with an org failed"; }
+{ i && grep -q "solo: no MCP server.*: atlassian\." "$t/out.log" && grep -q "onboard org --reconfigure" "$t/out.log"; } || { cat "$t/out.log"; fail "the run with an org failed, or did not send its missing server to onboard (G110)"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
 grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
   grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106)"
 jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
 # The org's own repo (G79) and the kit's old name in its stages (G103): told, not touched, with no identity and no yes; then one commit.
-y=$o/.claude/org.yaml; sj '.orgs.solo.git = "y"'; sed 's/dev-flow:define/dev-kit:define/' "$y" > "$t/y" && cp "$t/y" "$y"; export GIT_CONFIG_NOSYSTEM=1; go() { git -C "$o" "$@"; }
-{ i && grep -q "old name" "$t/out.log" && grep -q dev-kit:define "$y" && grep -q "user.email" "$t/out.log" && ! go rev-parse -q --verify HEAD; } || { cat "$t/out.log"; fail "the old name or the missing identity was not just reported"; }
+echo '{"mcpServers":{"atlassian":{"type":"http","url":"https://example.com"}}}' > "$o/.mcp.json"; y=$o/.claude/org.yaml; sj '.orgs.solo.git = "y"'; sed 's/dev-flow:define/dev-kit:define/' "$y" > "$t/y" && cp "$t/y" "$y"; export GIT_CONFIG_NOSYSTEM=1; go() { git -C "$o" "$@"; }
+{ i && ! grep -q "no MCP server" "$t/out.log" && grep -q "old name" "$t/out.log" && grep -q dev-kit:define "$y" && grep -q "user.email" "$t/out.log" && ! go rev-parse -q --verify HEAD; } || { cat "$t/out.log"; fail "the old name or the missing identity was not just reported"; }
 go config user.name t; go config user.email t@example.com; printf '\ny\n' | "$t/kit/install.sh" > "$t/out.log" 2>&1; { grep -q dev-flow:define "$y" && ! grep -q dev-kit: "$y" && [ "$(go rev-list --count HEAD)" = 1 ] && [ -z "$(go status --porcelain)" ]; } ||
   { cat "$t/out.log"; fail "a yes did not rename the stage, or the org's first commit is missing"; }
 # Switch the same org to discovery. No provider files are required, and explicit rules still apply.
