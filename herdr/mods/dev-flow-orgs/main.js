@@ -5,6 +5,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, checking, closeOverlay, exec, hc, home, openOverlay, panes, props, readTextFile, run, setAgentOrder, spaces, terminals, theme, watchFolder } from "herdr";
+import { Cockpit } from "./cockpit.js";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = (status) => rank[status] ?? 0;
@@ -37,12 +38,16 @@ export default class Orgs extends View {
     this.names = new Map(); // tab id -> the name last seen on it
     this.pending = new Map(); // tab id -> the name its session still has to take
     if (checking() || props()?.terminal) return;
-    cx.timer.every(1000, () => this.syncNames());
+    if (props()?.cockpit) this.cockpit = new Cockpit();
+    else cx.timer.every(1000, () => this.syncNames());
+    // ponytail: the board polls every 15 s while the window shows; watch each .tickets folder if that feels slow.
+    if (this.cockpit) cx.timer.every(15000, async (cx) => { await this.cockpit.refresh(this.orgs); cx.notify(); });
     cx.spawn(async (cx) => {
       const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit"']).catch(() => null);
       const dir = r?.stdout || `${home()}/.config/agents-dev-flow-kit`;
       for (;;) {
         await this.load(`${dir}/state.json`);
+        await this.cockpit?.refresh(this.orgs);
         cx.notify();
         try { await watchFolder(dir); } catch { return; } // no state folder yet: the list stays as loaded
       }
@@ -52,7 +57,7 @@ export default class Orgs extends View {
   async load(file) {
     try {
       const orgs = JSON.parse((await readTextFile(file)) ?? "{}").orgs ?? {};
-      this.orgs = Object.entries(orgs).map(([name, o]) => ({ name, folder: o.folder, roots: [o.folder, o.worktrees].filter(Boolean) }));
+      this.orgs = Object.entries(orgs).map(([name, o]) => ({ name, folder: o.folder, worktrees: o.worktrees, roots: [o.folder, o.worktrees].filter(Boolean) }));
     } catch { /* install.sh is writing it: keep the last good list */ }
   }
 
@@ -107,6 +112,7 @@ export default class Orgs extends View {
 
   render() {
     if (props()?.terminal) return this.picker(props());
+    if (this.cockpit) return this.cockpit.render(props().cockpit);
     const t = theme();
     const sp = spaces();
     const tabs = new Map(sp.flatMap((s) => s.tabs).map((x) => [x.id, x]));
@@ -164,6 +170,10 @@ export default class Orgs extends View {
     const orgRows = this.orgs.map((o) => row(`org-${o.name}`, o.name === cur, () => open(o))
       .child(text(o.name, sp.some((s) => spaceOrg.get(s.id) === o.name) ? t.foreground : t.muted))
       .child(mark(top(list.filter((x) => x.org === o.name).map((x) => x.a.status)))));
+    // The shown org's cockpit: its tab when there is one, else a new one in the org's space.
+    const board = panes().find((p) => p.mod === MOD && shown?.tabs.some((x) => x.id === p.tab));
+    const cockpitRow = () => row("cockpit", Boolean(board && tabs.get(board.tab)?.active), () => run(...(board ? ["tab.select", { id: board.tab }] : ["tab.new", { space: shown.id, name: "Cockpit", mod: MOD, props: { cockpit: cur } }])))
+      .mt(8).child(svg(iconPath("monitor")).size(14).flex_none().text_color(t.foreground)).child(text("Cockpit"));
     if (this.orgs.length && loose.length) {
       orgRows.push(row("org-none", cur === null, () => run("space.select", { id: loose[0].id }))
         .child(text("Other spaces", t.muted)).child(mark(top(list.filter((x) => !x.org).map((x) => x.a.status)))));
@@ -175,6 +185,7 @@ export default class Orgs extends View {
 
     // ponytail: no rail view when the sidebar is folded to its narrow width; add one if the rail gets used.
     return v_flex().id("dev-flow-orgs").size_full().px(6).pb(6).gap(1).text_size(13).overflow_y_scrollbar()
+      .when(Boolean(cur), (el) => el.child(cockpitRow()))
       .when(orgRows.length > 0, (el) => el.child(heading("Orgs")).children(orgRows))
       .child(heading(cur ?? (this.orgs.length ? "Other spaces" : "Spaces")))
       .children(plain.flatMap(inSpace))

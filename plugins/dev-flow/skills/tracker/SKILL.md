@@ -21,6 +21,13 @@ The contract is fixed; the adapter is the org's. Never call a tracker's tools or
 | `tick` | ticket key, criterion id, proof | the criterion's new state; the proof is a command, output or link that could have failed, with secrets, tokens, auth headers, cookies and personal data written as `<REDACTED>` |
 | `create` | title, description, list or type, optional parent | the new key; findings outside a ticket go to `ideas`; the text names behaviour, not file paths or line numbers |
 
+## The local ticket file
+
+After every `read` and `move`, in every org, keep `<org folder>/.tickets/<KEY>.md` (format in `adapters/local.md`) in step: the cockpit board reads it (G112). Create it when missing, with only the frontmatter `key`, `title` and `status`; change only those lines in one that exists.
+
+- `status` is the `status` of the ticket's stage in `org.yaml`, or the stage's `id` when it has none. When the tracker's status maps to no stage, keep the file's value; in a new file use the stage being run, else leave it out. It follows the work's stage even when the client's tracker is not moved.
+- In an own org with a remote tracker it is a cache: nothing else goes in it, and the tracker wins when they differ. It is a local file, so no `tracker_write` gate applies.
+
 ## Writing
 
 - No secret, token, auth header, cookie or personal data in any text written to a ticket: write `<REDACTED>`.
