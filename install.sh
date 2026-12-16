@@ -230,7 +230,7 @@ S() { item --arg k seed --arg p "$1" --arg c "$2"; }
 V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 J() { item --arg k arr --arg f "$1" --argjson path "$2" --argjson v "$3"; } # a JSON member, such as a hook
-T() { item --arg k line --arg f "$1" --arg l "$2"; } # one line at the top of a file, such as a TOML key
+T() { item --arg k line --arg f "$1" --arg l "$2" ${3:+--arg t "$3"}; } # one TOML key at the top of a file, or in its table $3
 
 ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every kit adapter's rules, so no write goes unasked (G102).
   local y=$1 g t a srv r ghs trs
@@ -261,6 +261,7 @@ codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot 
   for d in "PreToolUse:Bash|shell|exec_command:$1/plugins/dev-flow/hooks/guard.sh" "SessionStart::$1/providers/codex/session.sh"; do
     J "$CODEX/hooks.json" "[\"hooks\",\"${d%%:*}\"]" "$(jq -nc --arg m "$(cut -d: -f2 <<< "$d")" --arg c "\"${d#*:*:}\"" '{matcher: $m, hooks: [{type: "command", command: $c, timeout: 30}]}')"; done
   T "$CODEX/config.toml" 'project_root_markers = [".claude/org.yaml"]' # an org folder is the project root: its AGENTS.md, .codex/ and rules apply (G106)
+  T "$CODEX/config.toml" 'terminal_title = ["thread-title"]' tui # a tab shows only the session's name (G115)
   r=$(jq -r '(.permissions.deny // [] | map("forbidden " + .)) + (.permissions.ask // [] | map("prompt " + .)) | .[]' "$KIT/providers/claude/settings/user.json" | cxrules)
   F "$CODEX/rules/dev-flow.rules" "$r"
 }
@@ -377,9 +378,8 @@ apply() {
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
     mcp) add_mcp "$i" ;;
-    line) p=$(get "$i" .f); ref=$(get "$i" .l); mkdir -p "$(dirname "$p")"
-      if grep -q "^${ref%% *} " "$p" 2>/dev/null; then say "$p already sets ${ref%% *}: left as it is"
-      else { echo "$ref"; cat "$p" 2>/dev/null || true; } > "$p.tmp" && mv "$p.tmp" "$p"; fi ;;
+    line) p=$(get "$i" .f); ref=$(get "$i" .l); h="[$(get "$i" '.t // ""')]"; mkdir -p "$(dirname "$p")"
+      if { cat "$p" 2>/dev/null || true; } | awk -v h="$h" -v k="${ref%% *}" '/^\[/ { f = ($0 == h) } (f || h == "[]") && $1 == k { e = 1 } END { exit !e }'; then say "$p already sets ${ref%% *}: left as it is"; else { cat "$p" 2>/dev/null || true; } | awk -v h="$h" -v l="$ref" 'BEGIN { if (h == "[]") { print l; d = 1 } } { print } $0 == h && !d { print l; d = 1 } END { if (!d) printf "\n%s\n%s\n", h, l }' > "$p.tmp" && mv "$p.tmp" "$p"; fi ;;
     cx) mkdir -p "$CODEX"; [ -z "$(cxclone)" ] || [[ "$(cxsrc)" == *"$(get "$i" .src)"*" $ref" ]] || codex plugin marketplace remove "$NAME" >/dev/null # another source or branch
       { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
       say "Codex: trust the kit's hooks once in /hooks" ;;

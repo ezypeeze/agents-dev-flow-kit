@@ -36,7 +36,7 @@ sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", w
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
 grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
-  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106)"
+  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" && awk '/^\[/ { f = ($0 == "[tui]") } f && $0 == "terminal_title = [\"thread-title\"]" { e = 1 } END { exit !e }' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106), or a Codex tab shows more than the session's name (G115)"
 jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
 # The org's own repo (G79) and the kit's old name in its stages (G103): told, not touched, with no identity and no yes; then one commit.
 echo '{"mcpServers":{"atlassian":{"type":"http","url":"https://example.com"},"g":{"command":"g","env":{"A":"${T_UNSET}","B":"${T_SET}","C":"${T_DEF:-d}"}}}}' > "$o/.mcp.json"; export T_SET=hush; y=$o/.claude/org.yaml; sj '.orgs.solo.git = "y"'; sed 's/dev-flow:define/dev-kit:define/' "$y" > "$t/y" && cp "$t/y" "$y"; export GIT_CONFIG_NOSYSTEM=1; go() { git -C "$o" "$@"; }
