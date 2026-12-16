@@ -24,7 +24,6 @@ Document the surface the caller uses, once, in one sentence: the contract, never
 - A published library documents its whole public surface; application code documents the contract and stops.
 - All or nothing within a type: one documented member among undocumented ones is the defect.
 - **Design rationale never goes in a doc comment.** It goes in the commit message and the PR body, where it cannot drift from the code.
-- C# placement (`<inheritdoc />`, endpoints, extension methods): skill `dotnet-conventions`.
 
 ```typescript
 /**

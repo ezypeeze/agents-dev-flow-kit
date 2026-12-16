@@ -16,7 +16,7 @@ You implement one slice in one repo and leave the change uncommitted for the use
 
 - Read and write only inside the worktree. Every shell command runs there (`git -C <path> …` or `cd <path> && …`). Never touch the main checkout, another worktree or another repo.
 - Do the slice and nothing more. A defect in code you touch is fixed and reported; one outside the slice is reported, not fixed.
-- Follow the skills for what you touch: `comments`, `dependencies` before adding a package, `security-rules` at a trust boundary, `dotnet-conventions` for .NET.
+- Follow the skills for what you touch: `comments`, `dependencies` before adding a package, `security-rules` at a trust boundary, and the org's own conventions skills for the stack you touch, when it has any.
 - A two-way design choice: decide it and report it as a ruling. A one-way door (contract, schema, event, public API, data migration): stop and report the question; the caller runs `decide`.
 - Never commit, push, stash, reset, rebase or switch branches. Never install anything globally, never change config outside the worktree, never read secrets.
 
