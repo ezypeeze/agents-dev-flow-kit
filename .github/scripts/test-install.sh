@@ -8,7 +8,7 @@ mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -
 export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none CODEX_HOME=$t/sandbox/.codex
 # A stand-in codex (G104) that records its calls; the user's own hook must survive the kit's.
 mkdir -p "$t/bin" "$CODEX_HOME" && export PATH=$t/bin:$PATH && echo '{"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' > "$CODEX_HOME/hooks.json"
-printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
+printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin marketplace add"*) printf "[marketplaces.agents-dev-flow-kit]\\nsource = \"%%s\"\\nref = \"%%s\"\\n" "$4" "${6:-}" > "$c" ;; "plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
 s=$CLAUDE_CONFIG_DIR/settings.json
 mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s" && echo '# mine' > "$CLAUDE_CONFIG_DIR/CLAUDE.md"
 fail() { echo "install test: $*"; exit 1; }
@@ -32,12 +32,17 @@ printf 'extra_deny: ["Bash(vault kv get *)"]\nknowledge: [{ adapter: confluence 
 printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
 st=$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
 sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", wiki: ($f + "/w")}'
-i || { cat "$t/out.log"; fail "the run with an org failed"; }
+{ i && grep -q "solo: no MCP server.*: atlassian\." "$t/out.log" && grep -q "onboard org --reconfigure" "$t/out.log"; } || { cat "$t/out.log"; fail "the run with an org failed, or did not send its missing server to onboard (G110)"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
 grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
-  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106)"
+  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" && awk '/^\[/ { f = ($0 == "[tui]") } f && $0 == "terminal_title = [\"thread-title\"]" { e = 1 } END { exit !e }' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106), or a Codex tab shows more than the session's name (G115)"
 jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
+# The org's own repo (G79) and the kit's old name in its stages (G103): told, not touched, with no identity and no yes; then one commit.
+echo '{"mcpServers":{"atlassian":{"type":"http","url":"https://example.com"},"g":{"command":"g","env":{"A":"${T_UNSET}","B":"${T_SET}","C":"${T_DEF:-d}"}}}}' > "$o/.mcp.json"; export T_SET=hush; y=$o/.claude/org.yaml; sj '.orgs.solo.git = "y"'; sed 's/dev-flow:define/dev-kit:define/' "$y" > "$t/y" && cp "$t/y" "$y"; export GIT_CONFIG_NOSYSTEM=1; go() { git -C "$o" "$@"; }
+{ i && ! grep -q "no MCP server" "$t/out.log" && grep -q "solo: .mcp.json needs T_UNSET, not" "$t/out.log" && ! grep -q hush "$t/out.log" && grep -q "old name" "$t/out.log" && grep -q dev-kit:define "$y" && grep -q "user.email" "$t/out.log" && ! go rev-parse -q --verify HEAD; } || { cat "$t/out.log"; fail "the old name, the missing identity or the unset variable (G111) was not just reported"; }
+go config user.name t; go config user.email t@example.com; printf '\ny\n' | "$t/kit/install.sh" > "$t/out.log" 2>&1; { grep -q dev-flow:define "$y" && ! grep -q dev-kit: "$y" && [ "$(go rev-list --count HEAD)" = 1 ] && [ -z "$(go status --porcelain)" ]; } ||
+  { cat "$t/out.log"; fail "a yes did not rename the stage, or the org's first commit is missing"; }
 # Switch the same org to discovery. No provider files are required, and explicit rules still apply.
 cp "$t/kit/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
 i || { cat "$t/out.log"; fail "discovery run failed"; }
@@ -55,7 +60,7 @@ yq -i '.tracker.adapter = "missing"' "$o/.claude/org.yaml"
 { i && grep -q "missing adapter" "$t/out.log"; } || fail "install failed or applied an unknown pinned tracker"
 jq -e '.permissions.ask | index("Bash(forge merge *)")' "$o/.claude/settings.json" >/dev/null || fail "lost prior rules"
 # G100: a vanished org folder is reported, not looped on or dropped, with no terminal; a removed org is undone.
-mv "$o" "$o.gone"; { i && grep -q "solo: its folder .* is gone" "$t/out.log" && jq -e '.orgs.solo' "$st" > /dev/null; } ||
+mv "$o" "$o.gone"; { i && grep -q "solo: its folder .* is gone" "$t/out.log" && [ ! -e "$o" ] && jq -e '.orgs.solo' "$st" > /dev/null; } ||
   { cat "$t/out.log"; fail "a vanished org folder was not just reported"; }
 mv "$o.gone" "$o"; sj 'del(.orgs.solo)'; i || { cat "$t/out.log"; fail "the run after removing an org failed"; }
 [ ! -e "$o/.claude/settings.local.json" ] && ! grep -q forge "$o/.claude/settings.json" 2>/dev/null || fail "removing an org left its settings"
@@ -64,4 +69,14 @@ i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
 jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$CODEX_HOME/hooks.json" > /dev/null && [ ! -e "$CODEX_HOME/config.toml" ] &&
   [ ! -e "$CODEX_HOME/rules/dev-flow.rules" ] || fail "--uninstall did not undo Codex"
+# The README's one command, run inside a clone with no DEVFLOW_REF (G107): it takes the published kit, on the branch the state
+# remembers, though this stand-in claude, like the real one, refuses a source its settings do not name.
+mkdir -p "$t/b2" "${st%/*}" "$CLAUDE_CONFIG_DIR/plugins" "$t/pub" && echo 'echo "published $*"' > "$t/pub/install.sh"; m='.extraKnownMarketplaces["agents-dev-flow-kit"]'
+printf '#!/usr/bin/env bash\n[ "$3" = update ] && exit 0\n[ "$4" = "o/k#next" ] && jq -e '\''%s.source.ref == "next" and %s.autoUpdate'\'' "$CLAUDE_CONFIG_DIR/settings.json" >/dev/null && echo "{\\"agents-dev-flow-kit\\":{\\"installLocation\\":\\"%s\\"}}" > "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json"\n' "$m" "$m" "$t/pub" > "$t/b2/claude" && chmod +x "$t/b2/claude"
+echo '{"orgs":{},"managed":[],"backups":{},"ref":"next"}' > "$st"; jq "$m"' = {source: {source: "github", repo: "o/k", ref: "old"}, autoUpdate: true}' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
+one() { (cd "$t/kit" && PATH=$1:$PATH DEVFLOW_REPO=o/k bash -c "$(cat install.sh)" < /dev/null > "$t/out.log" 2>&1); grep -q "^published" "$t/out.log" || { cat "$t/out.log"; fail "the one command did not switch branch ($2)"; }; }
+one "$t/b2" "Claude Code"
+# A working clone keeps its pre-commit hook when the installer later runs from another copy (G107).
+git init -q "$t/kit" && i && cp -R "$t/kit" "$t/kit2" && rm -rf "$t/kit2/.git" && "$t/kit2/install.sh" < /dev/null > "$t/out.log" 2>&1
+[ -L "$t/kit/.git/hooks/pre-commit" ] || { cat "$t/out.log"; fail "a run from another copy removed the clone's pre-commit hook"; }
 echo "install tests: passed"

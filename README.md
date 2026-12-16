@@ -5,7 +5,7 @@ A generic kit that turns an AI coding agent into a ticket-driven development wor
 > **Supported agents:** Claude Code and Codex. Both install the same plugin from this repo's marketplace (`plugins/dev-flow`); what one agent needs beyond it lives under `providers/<agent>/`, and the installer sets up each agent you have.
 
 - **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `environment`, `release` and `done`, each with an entry check, an exit proof and a gate. `environment` is one stage per environment a change is proved in before production (staging, QA, UAT, as many as the org has).
-- **Other skills**: `brainstorm` (no code), `decide` (one-way doors), `debug` (cause before fix), `tidy`, `save-lesson`, `wiki`, `repo-context`, `onboard`, and conventions loaded by topic (`comments`, `dependencies`, `design-fixes`, `security-rules`, `dotnet-conventions`).
+- **Other skills**: `brainstorm` (no code), `decide` (one-way doors), `debug` (cause before fix), `tidy`, `save-lesson`, `wiki`, `repo-context`, `onboard`, and conventions loaded by topic (`comments`, `dependencies`, `design-fixes`, `security-rules`); stack conventions come from each org (G121).
 - **Tool discovery**: use `adapter: auto` independently for Git, tickets and observability, or pin an existing recipe. Each repo can follow its own review and delivery process. See [Mixed workflows](#mixed-workflows).
 - **Agents**: `builder`, which works in a ticket's worktree and never commits; `verifier`, which proves each acceptance criterion with a check that could fail; `architect`, for one-way doors.
 - **Safety**: a guard hook and global `deny` and `ask` rules. Secret files are never printed, a review comment blocks commit, push and merge, and every merge asks you first.
@@ -30,7 +30,7 @@ The command adds the marketplace to Claude Code (or to Codex when Claude Code is
 2. enables the `dev-flow` plugin, which brings the global rules to every session through a hook, without touching your own `CLAUDE.md` or `AGENTS.md`;
 3. asks for your wiki and notes folders (both optional, see below) and which folders are your orgs;
 4. opens Claude in each org folder on `/dev-flow:onboard org`;
-5. asks in the terminal, with hidden input, for any token a local MCP server needs;
+5. names any variable an org's `.mcp.json` needs for a token and your shell does not export, and asks, with hidden input, for the tokens of servers in `local_mcp`;
 6. applies everything.
 
 ### Codex
@@ -42,7 +42,7 @@ When Codex is installed, the installer asks once whether to set it up too. It th
 - makes each org folder Codex's project root (`project_root_markers` in `~/.codex/config.toml`), so a session in any repo or worktree of an org reads the org's `AGENTS.md` and its `.codex/` folder, as Claude Code reads the org's `.claude/`;
 - writes, in each org folder, `.codex/config.toml` with the org's MCP servers (from `.mcp.json`) and `.codex/rules/dev-flow.rules` with the org's gates; the kit's own deny and ask rules go to `~/.codex/rules/dev-flow.rules`. Codex asks once to trust each org folder: say yes, or its `.codex/` is not read.
 
-What still differs: Codex rules are command prefixes, so a deny rule with a wildcard in the middle is the guard's job, and an ask rule with one asks for its whole prefix (more often, never less); an MCP tool call cannot be made to ask, so a tracker write asks in the session; local MCP servers that need a token are set up for Claude Code only; a repo outside any org reads only the `AGENTS.md` files from the folder the session starts in down; and a wide build runs as subagents, since Codex has no workflow tool. Evals run in Claude Code; CI checks Codex with the real CLI.
+What still differs: Codex rules are command prefixes, so a deny rule with a wildcard in the middle is the guard's job, and an ask rule with one asks for its whole prefix (more often, never less); an MCP tool call cannot be made to ask, so a tracker write asks in the session; servers in `local_mcp` are set up for Claude Code only (those in `.mcp.json` reach both, tokens included); a repo outside any org reads only the `AGENTS.md` files from the folder the session starts in down; and a wide build runs as subagents, since Codex has no workflow tool. Evals run in Claude Code; CI checks Codex with the real CLI.
 
 
 Run it again at any time. It only applies what is missing, and `--check` reports what would change. Run again, it asks what to do: add an org (folders already onboarded from a session come first) or a project, reconfigure or remove an org, or change folders (the shared wiki and notes, and an org's worktrees and own wiki or notes). Removing an org undoes what the kit applied there and keeps the org's own files; an org whose folder moved or vanished is asked about, never dropped silently. A new repo needs nothing from the installer: its first session says to run `/dev-flow:onboard repo`. `--uninstall` removes everything it created and restores the files it replaced.

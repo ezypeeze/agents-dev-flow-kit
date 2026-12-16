@@ -97,7 +97,7 @@
             "type": "object", "required": ["on"],
             "patternProperties": { "^x-": true }, "additionalProperties": false,
             "properties": {
-              "on": { "enum": ["merge", "release", "workflow", "pr", "manual", "none"], "description": "merge: the merge to branch deploys; release: the release does; workflow: a CI workflow run, by hand or not; pr: a pull request to another repo (GitOps values) deploys once merged; manual: a person does it; none: someone else does (G76, G98)." },
+              "on": { "enum": ["merge", "release", "workflow", "pr", "local", "manual", "none"], "description": "merge: the merge to branch deploys; release: the release does; workflow: a CI workflow run, by hand or not; pr: a pull request to another repo (GitOps values) deploys once merged; local: the agent builds it and runs it itself (a mobile app's build on an emulator or simulator), before the merge; manual: a person does it; none: someone else does (G76, G98, G117)." },
               "branch": { "type": "string" },
               "name": { "type": "string", "description": "The workflow for on: workflow." },
               "repo": { "type": "string", "description": "For on: pr, the repo that holds the environment's deploy config (for example a GitOps values repo)." },
@@ -130,7 +130,7 @@
       }
     },
     "local_mcp": {
-      "type": "array",
+      "type": "array", "description": "MCP servers install.sh registers in Claude Code's local scope, asking for each token. Prefer .mcp.json with ${VAR}, which Codex reads too (G111).",
       "items": {
         "type": "object", "required": ["name", "purpose", "command", "how"],
         "patternProperties": { "^x-": true }, "additionalProperties": false,

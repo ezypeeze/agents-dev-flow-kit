@@ -4,25 +4,23 @@
 #   install.sh              ask what is missing, apply what reality lacks, prune what the kit dropped
 #   install.sh --check      report what would change; exit 1 if anything would
 #   install.sh --uninstall  remove everything it created and restore what it replaced
-# Rotate a local MCP secret: claude mcp remove -s local <name> in the org folder, then run again.
+# Rotate an MCP secret: change the variable .mcp.json names (G111); one in local_mcp: claude mcp remove -s local <name> in the org folder, then run again.
 set -euo pipefail
 
 NAME=agents-dev-flow-kit
-KIT=$(cd "$(dirname "$0")" && pwd -P)
+KIT=""; [ -z "${BASH_SOURCE[0]:-}" ] || KIT=$(cd "$(dirname "$0")" && pwd -P) # empty from bash -c, even inside a clone (G107)
 CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
-SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
-STATE=$SDIR/state.json
-HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
-CODEX=${CODEX_HOME:-$HOME/.codex}
+SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME; STATE=$SDIR/state.json
+HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app} CODEX=${CODEX_HOME:-$HOME/.codex}
 REPO=${DEVFLOW_REPO:-ezypeeze/agents-dev-flow-kit} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
 SCHEMA=$KIT/plugins/dev-flow/schema/org.schema.json
-MODE=${1:---apply}
-CHANGES=0 ORG="" NEW_ORGS=()
+MODE=${1:---apply} CHANGES=0 ORG="" NEW_ORGS=()
 
 die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "  $*" >&2; }
 case $MODE in --apply | --check | --uninstall) ;; *) die "unknown option $MODE (see the top of this file)" ;; esac
 cxclone() { codex plugin marketplace list --json 2>/dev/null | jq -r --arg n "$NAME" '.marketplaces[] | select(.name == $n) | .root' || true; }
+cxsrc() { awk -v h="[marketplaces.$NAME]" '/^\[/ { f = ($0 == h) } f && /^(source|ref) = / { gsub(/"/, "", $3); a[$1] = $3 } END { print a["source"] " " a["ref"] }' "$CODEX/config.toml" 2>/dev/null || true; }
 clone() { jq -r --arg n "$NAME" '.[$n].installLocation // empty' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/known_marketplaces.json" 2>/dev/null || true; }
 prompt() { # question, default: one line from the user, or the default when there is no input
   local a; printf '%s [%s] ' "$1" "$2" >&2; read -r a || a=""; echo "${a:-$2}"; }
@@ -47,8 +45,16 @@ yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mike
 tools $(command -v codex >/dev/null || echo claude) gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
 if [ ! -f "$SCHEMA" ]; then
-  if command -v claude >/dev/null; then claude plugin marketplace add "$REPO${DEVFLOW_REF:+#$DEVFLOW_REF}" >&2 && r=$(clone) || die "could not add the marketplace"
-  elif command -v codex >/dev/null; then codex plugin marketplace add "$REPO" ${DEVFLOW_REF:+--ref "$DEVFLOW_REF"} >&2 && r=$(cxclone) || die "could not add the marketplace"
+  ref=${DEVFLOW_REF-$(jq -r '.ref // empty' "$STATE" 2>/dev/null || true)} us=$CONF/settings.json old="" # no DEVFLOW_REF: the branch kept from before
+  if command -v claude >/dev/null; then # it refuses a source other than the one its settings name, so that entry changes first (G107)
+    jq -e --arg n "$NAME" '.extraKnownMarketplaces[$n].source.source == "github"' "$us" >/dev/null 2>&1 && { old=$(cat "$us")
+      new=$(jq --arg n "$NAME" --arg r "$REPO" --arg f "$ref" '.extraKnownMarketplaces[$n].source = {source: "github", repo: $r} + if $f != "" then {ref: $f} else {} end' "$us"); echo "$new" > "$us"; }
+    claude plugin marketplace add "$REPO${ref:+#$ref}" >&2 && claude plugin marketplace update "$NAME" >&2 && r=$(clone) || { [ -z "$old" ] || echo "$old" > "$us"; die "could not add the marketplace"; }
+    [ "$MODE" = --check ] || { jq -r --arg n "@$NAME" '.plugins | to_entries[] | select(.key | endswith($n)) | .key as $k | .value[] | [$k, .scope, (.projectPath // "."), .gitCommitSha] | @tsv' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/installed_plugins.json" 2>/dev/null || true; } | while IFS=$'\t' read -r p s d c; do [ "$c" = "$(git -C "$r" rev-parse HEAD)" ] || (cd "$d" && claude plugin uninstall -s "$s" "$p" && claude plugin install -s "$s" "$p") </dev/null >&2 || echo "run: claude plugin uninstall -s $s $p, then install it again" >&2; done # same version, another commit: Claude Code keeps its copy (G119)
+  elif command -v codex >/dev/null; then
+    cxadd() { codex plugin marketplace add "$REPO" ${ref:+--ref "$ref"} >&2; }
+    cxadd || { [ -n "$(cxclone)" ] && codex plugin marketplace remove "$NAME" >&2 && cxadd; } || die "could not add the marketplace" # another branch: remove first
+    codex plugin marketplace upgrade "$NAME" >&2 || true; r=$(cxclone) # an add on disk already fetches nothing (G119)
   else die "install Claude Code (https://code.claude.com/docs) or Codex first"; fi
   exec bash "$r/install.sh" "$@"
 fi
@@ -74,10 +80,7 @@ answer() { # jq path in the state, question, default: asks once, then never agai
 }
 adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
   # Discovery has only the kit's plain Git and file permissions. Provider rules come from extra_ask.
-  if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then
-    echo "$KIT/plugins/dev-flow/skills/$2/adapters/local.yaml"
-    return
-  fi
+  if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then echo "$KIT/plugins/dev-flow/skills/$2/adapters/local.yaml"; return; fi
   local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/plugins/dev-flow/skills/$2/adapters/$3.yaml; echo "$p"; }
 adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
   local f=${1%/.claude/org.yaml} o
@@ -133,6 +136,31 @@ git_store() { # A synced folder (Drive, iCloud, Dropbox, OneDrive) keeps its his
   mkdir -p "$1" "$SDIR/git" && git init -q ${g[@]+"${g[@]}"} "$1" &&
     { git -C "$1" add -A && git -C "$1" commit -qm "Start the history" 2>/dev/null || say "$1: in git; commit its current state once git knows who you are"; }
 }
+stages() { # org, org.yaml: stages that name this kit's old name (G103) change after a yes; a skill of the kit that is not there is said
+  local y=$2 new n; new=$(sed -E "s/(skill['\"]?: *['\"]?)dev-kit:/\1dev-flow:/g" "$y")
+  if [ "$new" != "$(cat "$y")" ]; then
+    say "$1: its stages name skills by the kit's old name, dev-kit, so they do not load:"; diff "$y" <(echo "$new") >&2 || true
+    if [ "$MODE" = --check ]; then CHANGES=$((CHANGES + 1)); elif [ "$(prompt "Change them in $y? (y/n)" n)" = y ]; then echo "$new" > "$y"; fi
+  fi
+  for n in $(yq '.stages[].skill | select(test("^dev-flow(-client)?:"))' "$y"); do [ -f "$KIT/plugins/${n%%:*}/skills/${n#*:}/SKILL.md" ] || say "$1: a stage names $n, which this kit does not have"; done
+}
+no_server() { # org folder: the MCP servers its tracker, health and knowledge sources need that its files do not set up (G110)
+  local y=$1/.claude/org.yaml k a s
+  yq '([.tracker | {"k": "tracker"} * .] + [.observe // [] | .[] | {"k": "observe"} * .] + [.knowledge // [] | .[] | {"k": "wiki"} * .])[] | select(.adapter != "auto") | .k + " " + .adapter + " " + (.server // "")' "$y" |
+    while read -r k a s; do [ -n "$s" ] || s=$(yq '.requires.mcp // ""' "$(adapter "$1" "$k" "$a")")
+      [ -z "$s" ] || jq -e --arg s "$s" '.mcpServers[$s]' "$1/.mcp.json" >/dev/null 2>&1 || [ -n "$(yq ".local_mcp // [] | .[] | select(.name == \"$s\")" "$y")" ] || echo "$s"; done | sort -u | paste -sd ' ' -
+}
+first_commit() { # org, folder: its own repo starts with a commit (G79), only with an identity the user set and nothing secret
+  local why="" g=(git -C "$2"); [ -e "$2/.git" ] && ! "${g[@]}" rev-parse -q --verify HEAD >/dev/null || return 0
+  if [ -z "$("${g[@]}" config user.name)" ] || [ -z "$("${g[@]}" config user.email)" ]; then
+    say "$1: the git repo of its config has no commit yet. Set who commits there (git -C \"$2\" config user.name and user.email), then run install.sh again"; return 0; fi
+  CHANGES=$((CHANGES + 1)); say "apply: first commit of the config of $1 in $2"; [ "$MODE" = --apply ] || return 0
+  "${g[@]}" add -A
+  if "${g[@]}" ls-files -s | grep -q ^160000; then why="it would add a repo inside the org: ignore it in .gitignore"
+  elif ! command -v gitleaks >/dev/null || ! (cd "$2" && gitleaks git --staged --no-banner >/dev/null 2>&1); then why="gitleaks is missing or found a secret (git add -A, then gitleaks git --staged -v)"
+  elif ! "${g[@]}" commit -qm "Start the history of the org's config" >&2; then why="git commit failed"; fi
+  [ -z "$why" ] || { "${g[@]}" rm -rqf --cached . >/dev/null; say "$1: no first commit: $why"; }
+}
 orgs() {
   local o q f k
   answer '["wiki"]' "Wiki folder, DEVFLOW_WIKI (empty for none):" ""
@@ -169,6 +197,11 @@ orgs() {
         continue
       fi
     fi
+    stages "$o" "$f/.claude/org.yaml"; q=$(no_server "$f")
+    [ -z "$q" ] || { say "$o: no MCP server in .mcp.json or local_mcp for: $q. Its stages cannot reach them"
+      [ "$MODE" = --check ] || [ "$(prompt "Open onboard to set them up? (y/n)" y)" != y ] || onboard "$o" "$f" "org --reconfigure"; }
+    q=$(jq -r '[.mcpServers // {} | .. | strings | scan("\\$\\{(\\w+)\\}")[0] | select(startswith("CLAUDE_") | not)] | unique[]' "$f/.mcp.json" 2>/dev/null | while IFS= read -r r; do [ -n "${!r:-}" ] || echo "$r"; done | paste -sd ' ' - || true) # names only, never a value (G111)
+    [ -z "$q" ] || say "$o: .mcp.json needs $q, not exported in this shell. Export it in your shell profile, then open a new terminal"
     answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
     answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
     # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
@@ -191,7 +224,10 @@ S() { item --arg k seed --arg p "$1" --arg c "$2"; }
 V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 J() { item --arg k arr --arg f "$1" --argjson path "$2" --argjson v "$3"; } # a JSON member, such as a hook
-T() { item --arg k line --arg f "$1" --arg l "$2"; } # one line at the top of a file, such as a TOML key
+B() { item --arg k block --arg p "$1" --arg c "$2"; } # the kit's block in a file the user also edits (G120)
+# A file with the kit's block set to $2, or taken out when $2 is empty; the whole file an older install.sh wrote becomes the block.
+blk() { { cat "$1" 2>/dev/null || true; } | C=$2 awk 'BEGIN { b = "# BEGIN dev-flow: written by install.sh from .mcp.json; your own lines go outside (G120)"; e = "# END dev-flow"; c = ENVIRON["C"]; if (c != "") c = b "\n" c "\n" e } NR == 1 && /^# Written by install\.sh from \.mcp\.json/ { old = 1; next } old && /^\[/ { old = /^\[mcp_servers\./ } old { next } $0 == b { skip = 1; if (c != "") print c; c = ""; next } skip { if ($0 == e) skip = 0; next } { print } END { if (c != "") print c }'; }
+T() { item --arg k line --arg f "$1" --arg l "$2" ${3:+--arg t "$3"}; } # one TOML key at the top of a file, or in its table $3
 
 ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every kit adapter's rules, so no write goes unasked (G102).
   local y=$1 g t a srv r ghs trs
@@ -204,8 +240,6 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
         yq ".actions.$g // [] | .[]" "$a" | while IFS= read -r t; do if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi; done
       done)
     if [ -n "$r" ]; then echo "$r"; else say "$(yq .name "$y"): gate $g is ask, but no adapter rule enforces it (extra_ask can)"; fi
-    for srv in $(sed -n 's/^mcp__\(.*\)__[^_].*/\1/p' <<< "$r" | sort -u); do jq -e --arg s "$srv" '.mcpServers[$s]' "${y%/.claude/org.yaml}/.mcp.json" >/dev/null 2>&1 ||
-      [ -n "$(yq ".local_mcp // [] | .[] | select(.name == \"$srv\")" "$y")" ] || say "$(yq .name "$y"): ask rules name the MCP server $srv, which is not in .mcp.json or local_mcp (set tracker.server)"; done
   done
   yq '.extra_ask // [] | .[]' "$y"
 }
@@ -224,13 +258,14 @@ codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot 
   for d in "PreToolUse:Bash|shell|exec_command:$1/plugins/dev-flow/hooks/guard.sh" "SessionStart::$1/providers/codex/session.sh"; do
     J "$CODEX/hooks.json" "[\"hooks\",\"${d%%:*}\"]" "$(jq -nc --arg m "$(cut -d: -f2 <<< "$d")" --arg c "\"${d#*:*:}\"" '{matcher: $m, hooks: [{type: "command", command: $c, timeout: 30}]}')"; done
   T "$CODEX/config.toml" 'project_root_markers = [".claude/org.yaml"]' # an org folder is the project root: its AGENTS.md, .codex/ and rules apply (G106)
+  T "$CODEX/config.toml" 'terminal_title = ["thread-title"]' tui # a tab shows only the session's name (G115)
   r=$(jq -r '(.permissions.deny // [] | map("forbidden " + .)) + (.permissions.ask // [] | map("prompt " + .)) | .[]' "$KIT/providers/claude/settings/user.json" | cxrules)
   F "$CODEX/rules/dev-flow.rules" "$r"
 }
 INUSE='[.wiki, .notes, (.orgs[] | .wiki, .notes)] | map(select(. != null and . != "")) | unique'
 desired() {
   [ "$MODE" = --uninstall ] && return 0
-  local us=$CONF/settings.json root=$KIT kind r o f y sl d ign
+  local us=$CONF/settings.json root=$KIT kind r o f y sl d ign cxr; cxr=$(cxclone)
   # Links point into the marketplace clone Claude Code keeps updated, once it exists (G52).
   r=$(clone); [ -d "$r/.claude-plugin" ] && root=$r
   [ -n "$(st .wiki)" ] && V "$us" '["env","DEVFLOW_WIKI"]' "$(str "$(st .wiki)")"
@@ -241,7 +276,9 @@ desired() {
     jq -r ".permissions.$kind // [] | .[]" "$KIT/providers/claude/settings/user.json" |
       while IFS= read -r r; do A "$us" "[\"permissions\",\"$kind\"]" "$r"; done
   done
-  [ -d "$KIT/.git" ] && L "$KIT/.git/hooks/pre-commit" "$KIT/.githooks/pre-commit"
+  # The pre-commit hook of each working clone the kit ran from, kept when it runs from another copy; none in an agent's own clone (G107).
+  { echo "$KIT"; jq -r '.managed[] | select(.k == "link") | .p | select(endswith("/.git/hooks/pre-commit")) | sub("/.git/hooks/pre-commit$"; "")' "$STATE"; } | sort -u |
+    while IFS= read -r d; do [ ! "$d" -ef "$r" ] && [ ! "$d" -ef "$cxr" ] && [ -d "$d/.git" ] && L "$d/.git/hooks/pre-commit" "$d/.githooks/pre-commit"; done || true
   [ "$(st .codex)" = y ] && codex_items "$root"
   # Herdr (optional, G70): each mod folder and layout linked into Herdr's home, where Herdr looks for them.
   if [ "$(st .herdr)" = y ] && [ -d "$HERDR" ]; then
@@ -258,9 +295,7 @@ desired() {
       F "$d/CLAUDE.md" "@AGENTS.md"; d=$(basename "$d")
       ign+=$'\n'"!/$d/"$'\n'"/$d/*"$'\n'"!/$d/AGENTS.md"$'\n'"!/$d/CLAUDE.md"
     done
-    if [ "$(st ".orgs[\"$o\"].git")" = y ]; then
-      item --arg k git --arg p "$f"; S "$f/.gitignore" "$ign"
-    fi
+    [ "$(st ".orgs[\"$o\"].git")" = y ] && { item --arg k git --arg p "$f"; S "$f/.gitignore" "$ign"; }
     V "$sl" '["env","DEVFLOW_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
     V "$sl" '["env","DEVFLOW_ORG_CONFIG"]' "$(str "$y")"
     [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVFLOW_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
@@ -271,9 +306,8 @@ desired() {
     if [ "$(st .codex)" = y ]; then # Codex reads these from the org folder, its project root (G106)
       r=$({ ask_rules "$y" 2>/dev/null | sed 's/^/prompt /'; yq '.extra_deny // [] | .[]' "$y" | sed 's/^/forbidden /'; } | cxrules)
       [ -z "$r" ] || F "$f/.codex/rules/dev-flow.rules" "$r"
-      r=$(jq -r '.mcpServers // {} | to_entries[] | "[mcp_servers.\(.key | tojson)]", (.value | if .url then "url = \(.url | tojson)"
-        else "command = \(.command | tojson)\nargs = \(.args // [] | tojson)" end), ""' "$f/.mcp.json" 2>/dev/null || true)
-      [ -z "$r" ] || F "$f/.codex/config.toml" "# Written by install.sh from .mcp.json (G106): this org's MCP servers for Codex."$'\n'"$r"
+      r=$(jq -rf "$KIT/providers/codex/mcp.jq" "$f/.mcp.json" 2>/dev/null || true)
+      [ -z "$r" ] || B "$f/.codex/config.toml" "$r"
     fi
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
       while IFS= read -r r; do item --arg k mcp --arg dir "$f" --argjson m "$r"; done
@@ -288,13 +322,14 @@ ok() { # Is the item true on disk right now?
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); [ -L "$p" ] && [ "$(readlink "$p")" = "$(get "$i" .t)" ] ;;
     file) p=$(get "$i" .p); [ -f "$p" ] && [ ! -L "$p" ] && [ "$(cat "$p")" = "$(get "$i" .c)" ] ;;
+    block) p=$(get "$i" .p); [ -f "$p" ] && [ "$(blk "$p" "$(get "$i" .c)")" = "$(cat "$p")" ] ;;
     seed) [ -e "$(get "$i" .p)" ] ;;
     git) [ -e "$(get "$i" .p)/.git" ] ;;
     json) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" 'getpath($i.path) == $i.v' "$p" >/dev/null ;;
     arr) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" '(getpath($i.path) // []) | index([$i.v]) != null' "$p" >/dev/null ;;
     mcp) command -v claude >/dev/null && (cd "$(get "$i" .dir)" && claude mcp get "$(get "$i" .m.name)") >/dev/null 2>&1 ;;
     line) grep -qxF -- "$(get "$i" .l)" "$(get "$i" .f)" 2>/dev/null ;;
-    cx) [ -n "$(cxclone)" ] && grep -qF "[plugins.\"dev-flow@$NAME\"]" "$CODEX/config.toml" 2>/dev/null ;; # codex plugin list fetches remote catalogs
+    cx) [ -n "$(cxclone)" ] && [[ "$(cxsrc)" == *"$(get "$i" .src)"*" $(get "$i" .ref)" ]] && grep -qF "[plugins.\"dev-flow@$NAME\"]" "$CODEX/config.toml" 2>/dev/null ;; # codex plugin list fetches remote catalogs
   esac
 }
 
@@ -337,14 +372,15 @@ apply() {
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; ln -s "$(get "$i" .t)" "$p" ;;
     file | seed) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; get "$i" .c > "$p" ;;
+    block) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; blk "$p" "$(get "$i" .c)" > "$p.tmp" && mv "$p.tmp" "$p" ;;
     git) git -C "$(get "$i" .p)" init -q ;;
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
     mcp) add_mcp "$i" ;;
-    line) p=$(get "$i" .f); ref=$(get "$i" .l); mkdir -p "$(dirname "$p")"
-      if grep -q "^${ref%% *} " "$p" 2>/dev/null; then say "$p already sets ${ref%% *}: left as it is"
-      else { echo "$ref"; cat "$p" 2>/dev/null || true; } > "$p.tmp" && mv "$p.tmp" "$p"; fi ;;
-    cx) mkdir -p "$CODEX"; { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
+    line) p=$(get "$i" .f); ref=$(get "$i" .l); h="[$(get "$i" '.t // ""')]"; mkdir -p "$(dirname "$p")"
+      if { cat "$p" 2>/dev/null || true; } | awk -v h="$h" -v k="${ref%% *}" '/^\[/ { f = ($0 == h) } (f || h == "[]") && $1 == k { e = 1 } END { exit !e }'; then say "$p already sets ${ref%% *}: left as it is"; else { cat "$p" 2>/dev/null || true; } | awk -v h="$h" -v l="$ref" 'BEGIN { if (h == "[]") { print l; d = 1 } } { print } $0 == h && !d { print l; d = 1 } END { if (!d) printf "\n%s\n%s\n", h, l }' > "$p.tmp" && mv "$p.tmp" "$p"; fi ;;
+    cx) mkdir -p "$CODEX"; [ -z "$(cxclone)" ] || [[ "$(cxsrc)" == *"$(get "$i" .src)"*" $ref" ]] || codex plugin marketplace remove "$NAME" >/dev/null # another source or branch
+      { [ -n "$(cxclone)" ] || codex plugin marketplace add "$(get "$i" .src)" ${ref:+--ref "$ref"} >/dev/null; } && codex plugin add "dev-flow@$NAME" >/dev/null &&
       say "Codex: trust the kit's hooks once in /hooks" ;;
   esac
   return 0
@@ -357,6 +393,7 @@ remove() { # Undoes an item only if it is still what the kit made, then restores
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); [ "$(readlink "$p" 2>/dev/null)" = "$(get "$i" .t)" ] && rm "$p"; restore "$p" ;;
     file | seed) p=$(get "$i" .p); [ -f "$p" ] && [ "$(cat "$p")" = "$(get "$i" .c)" ] && rm "$p"; restore "$p" ;;
+    block) p=$(get "$i" .p); [ ! -f "$p" ] || { blk "$p" "" > "$p.tmp" && mv "$p.tmp" "$p"; grep -q . "$p" || rm "$p"; } ;;
     git) say "kept the git repo in $(get "$i" .p): it holds the org's history" ;;
     json) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) == $i.v then delpaths([$i.path]) else . end | prune($i.path[:-1])' ;;
     arr) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) then setpath($i.path; getpath($i.path) - [$i.v]) else . end | prune($i.path)' ;;
@@ -382,12 +419,8 @@ esac
 
 if [ "$MODE" != --uninstall ]; then
   orgs
-  if [ -d "$HERDR" ]; then
-    answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
-  fi
-  if command -v codex >/dev/null; then
-    answer '["codex"]' "Set up Codex too (the plugin, agents, guard, session hook and command rules)? (y/n)" y
-  fi
+  [ ! -d "$HERDR" ] || answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
+  ! command -v codex >/dev/null || answer '["codex"]' "Set up Codex too (the plugin, agents, guard, session hook and command rules)? (y/n)" y
   if [ ! -f "$SDIR/local.md" ]; then
     if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))
     else cp "$KIT/plugins/dev-flow/templates/local.md" "$SDIR/local.md"; say "created $SDIR/local.md: describe this machine there"; fi
@@ -400,14 +433,19 @@ desired > "$DES"
 while IFS= read -r i <&3; do
   [ -n "$i" ] || continue
   grep -qxF -- "$i" "$DES" && continue
+  [[ $i == *'"k":"cx"'* ]] && grep -q '"k":"cx"' "$DES" && continue # replaced in one step by apply: this may be the copy that runs (G107)
   CHANGES=$((CHANGES + 1)); say "remove: $(desc "$i")"
   [ "$MODE" = --check ] || remove "$i"
 done 3< <(jq -c '.managed[]' "$STATE")
 while IFS= read -r i <&3; do
   ok "$i" && continue
+  o=$(get "$i" .org); [ -z "$o" ] || [ -d "$(st ".orgs[\"$o\"].folder")" ] || continue # a vanished org folder is never recreated (G100)
   CHANGES=$((CHANGES + 1)); say "apply: $(desc "$i")"
   [ "$MODE" = --check ] || apply "$i"
 done 3< "$DES"
+[ "$MODE" = --uninstall ] || for o in $(jq -r '.orgs | to_entries[] | select(.value.git == "y") | .key' "$STATE"); do
+  f=$(st ".orgs[\"$o\"].folder"); if valid "$f/.claude/org.yaml"; then first_commit "$o" "$f"; fi
+done
 
 # What changed in the kit since this machine last applied it (G66).
 total=$(grep -c '^[-*] ' "$KIT/CHANGELOG.md" || true); seen=$(st .changelog) # empty on a first install
