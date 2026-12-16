@@ -2,6 +2,34 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.2](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-12-16)
+
+
+### Features
+
+* **dev-flow:** leave stack conventions to each org ([#66](https://github.com/ezypeeze/agents-dev-flow-kit/issues/66)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **herdr:** add the cockpit, a board of each org's tickets ([#61](https://github.com/ezypeeze/agents-dev-flow-kit/issues/61)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **herdr:** name sessions from Herdr and give terminals icons ([#60](https://github.com/ezypeeze/agents-dev-flow-kit/issues/60)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** keep the user's lines in an org's Codex config ([#65](https://github.com/ezypeeze/agents-dev-flow-kit/issues/65)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** open tickets from links, move them as stages start ([#62](https://github.com/ezypeeze/agents-dev-flow-kit/issues/62)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** prove local builds before merge and keep browser logins ([#63](https://github.com/ezypeeze/agents-dev-flow-kit/issues/63)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** take MCP tokens from environment variables ([#59](https://github.com/ezypeeze/agents-dev-flow-kit/issues/59)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+
+
+### Fixes
+
+* **install:** refresh the marketplace before running its installer ([#67](https://github.com/ezypeeze/agents-dev-flow-kit/issues/67)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** reinstall the plugin when a branch keeps the version ([#64](https://github.com/ezypeeze/agents-dev-flow-kit/issues/64)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** reopen onboard when an MCP server is missing ([#58](https://github.com/ezypeeze/agents-dev-flow-kit/issues/58)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** start each org's repo and catch stale stage skills ([#56](https://github.com/ezypeeze/agents-dev-flow-kit/issues/56)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* **install:** switch branch and run from a clone safely ([#54](https://github.com/ezypeeze/agents-dev-flow-kit/issues/54)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+
+
+### Docs
+
+* bring main back into develop after a release ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+* warn that codex plugin add enables a plugin everywhere ([#68](https://github.com/ezypeeze/agents-dev-flow-kit/issues/68)) ([0aa8aac](https://github.com/ezypeeze/agents-dev-flow-kit/commit/0aa8aaca7ffecf91bdbb58d4952f8024855e103c))
+
 ## [1.0.0-beta.1](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v0.1.0...v1.0.0-beta.1) (2026-12-15)
 
 
