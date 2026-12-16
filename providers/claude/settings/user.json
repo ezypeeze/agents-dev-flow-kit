@@ -13,6 +13,7 @@
       "Read(~/.config/gh/**)",
       "Read(~/.codex/auth.json)",
       "Read(**/*.pem)",
+      "Read(~/.cache/agents-dev-flow-kit/browser/**)",
       "Read(~/.claude.json)",
       "Edit(~/.claude.json)",
       "Bash(git push --force*)",

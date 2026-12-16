@@ -14,13 +14,13 @@ no() { echo "dev-flow guard: $*" >&2; exit 2; }
 mark='(//|#|/\*|<!--|--|;|\*)[[:space:]]*D''F:'
 left() { grep -E "^\+" | grep -vE '^\+\+\+ ' | grep -qE "$mark"; }
 
-# Secrets. Templates such as .env.example are fine; copying .env files into a worktree is fine (G14).
+# Secrets, per command (G24, G118): split on ; && || and new lines, never a pipe. Templates, copies into a worktree (G14), git add, git commit and a diff of names or counts pass; a heredoc fed to a commit or a PR is text.
 case $cmd in *.claude.json*) no "the home folder's .claude.json holds local MCP tokens and is never touched (G38)" ;; esac
-plain=$(sed -E 's/\.env\.(example|sample|template|dist)//g' <<<"$cmd")
-readers='(^|[;&|(`[:space:]])(cat|less|more|head|tail|bat|grep|rg|sed|awk|strings|xxd|od|base64|source|\.|diff|jq|yq|printenv|env)[[:space:]]'
-if [[ $plain =~ $readers ]] && [[ $plain =~ (\.env([^[:alnum:]_-]|$)|\.ssh/|\.aws/) ]]; then
-  no "that command would print a secret file (.env, ~/.ssh, ~/.aws); refer to keys by name (G24)"
-fi
+readers='(^|[;&|(`[:space:]])((cat|less|more|head|tail|bat|grep|rg|sed|awk|strings|xxd|od|base64|source|diff|jq|yq|printenv|env)([[:space:]]|$)|\.[[:space:]])'; gitc='git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+' nl=$'\n'; quiet="^[[:space:](]*${gitc}(add|commit|diff[[:space:]].*--(stat|numstat|name-only|name-status|shortstat))([[:space:]]|$)"
+chk() { local s; s=$(sed -E 's/\.env\.(example|sample|template|dist)//g' <<<"$1"); [[ $s =~ $quiet ]] && ! [[ $s =~ (\$\(|\`|[[:space:]](-p|--patch|-u|-U[0-9]*|--patch-with-stat)([[:space:]]|$)) ]] && return; [[ $s =~ $readers ]] && [[ $s =~ (\.env([^[:alnum:]_-]|$)|\.ssh/|\.aws/|agents-dev-flow-kit/browser/) ]] && no "that command would print a secret file (.env, ~/.ssh, ~/.aws, a browser login profile); refer to keys by name (G24)"; }
+while IFS= read -r line; do if [ -n "${end:-}" ]; then [ "${line#"${line%%[![:space:]]*}"}" = "$end" ] && end=""; continue; fi
+  [[ $line =~ (${gitc}commit|gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment)).*\<\<-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*) ]] && end=${BASH_REMATCH[5]}; s=${line//&&/$nl}; s=${s//||/$nl}; while IFS= read -r x; do chk "$x"; done <<<"${s//;/$nl}"
+done <<<"$cmd"
 
 # The repo the command works in: git -C <path>, a leading cd <path>, or the session's folder.
 if [[ $cmd =~ git[[:space:]]+-C[[:space:]]+\"?([^\"[:space:]]+) ]]; then dir=${BASH_REMATCH[1]}
