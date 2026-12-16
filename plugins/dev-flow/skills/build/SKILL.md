@@ -19,6 +19,7 @@ The ticket's folder, `$DEVFLOW_WORKTREES/<ticket>/`, holds the build's memory ou
 - For each repo in the plan, create the worktree with `dev-flow:git-host` `branch` (absolute path under `$DEVFLOW_WORKTREES/<ticket>/<repo>`). Copy the base checkout's gitignored `.env*` files into it with `cp` (never print them).
 - Read `progress.md` when it exists and resume after the last slice it marks done; never redo one. Otherwise create it with `# Progress — <ticket>`.
 - Write a completion condition the user can paste as `/goal …` for an unattended build: all build criteria proved, applicable checks passed, nothing committed, a turn limit. Only the user types `/goal`.
+- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 

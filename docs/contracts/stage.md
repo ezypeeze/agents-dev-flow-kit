@@ -8,7 +8,7 @@ Every stage skill has these six parts, in this order:
 
 | Part | What it does |
 |---|---|
-| Entry | Reads the ticket (`dev-flow:tracker` `read`) and the relevant repo state (`dev-flow:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. With no `org.yaml` (no `$DEVFLOW_ORG_CONFIG` and none in the folder or above), it says so in one line, proposes `/dev-flow:onboard org`, and stops: it never invents stages, gates or a tracker (B22). |
+| Entry | Reads the ticket (`dev-flow:tracker` `read`) and the relevant repo state (`dev-flow:git-host` `status`), and checks what must be true to start. If it is not, it says what is missing and stops. If it is, it moves the ticket to this stage when the ticket is still behind it (`dev-flow:tracker`, Stage start, G114). With no `org.yaml` (no `$DEVFLOW_ORG_CONFIG` and none in the folder or above), it says so in one line, proposes `/dev-flow:onboard org`, and stops: it never invents stages, gates or a tracker (B22). |
 | Work | The stage's own recipe. Every action with a gate in `org.yaml` follows it. |
 | Exit proof | What shows the stage is done: a command, an output or a link that could have failed. |
 | Gate | Applies `exit`: on `go` it moves the ticket (`move`) and reports; on `ask` it stops for the user's yes. |

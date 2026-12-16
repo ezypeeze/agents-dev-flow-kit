@@ -14,6 +14,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 - Read each repo's `AGENTS.md` and `docs/references/` (how to run, test and prove), its spec when it keeps one (`docs/functional/`, `docs/technical/`), then the files the change touches.
 - Check every fact the user's request or the ticket states (a function that exists, a field an API returns) against those files before planning on it. A false one goes first in what you present, with the file that proves it.
 - A solution the user prescribes is one option, judged like any other: when it is worse or wrong (a bug, a security hole, more code for the same result), plan the better one and say why, with the user's as the alternative; follow the user's only when they still choose it after seeing why.
+- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 

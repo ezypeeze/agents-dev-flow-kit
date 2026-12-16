@@ -12,6 +12,7 @@ Follows the six parts of every stage. One skill for every environment a change i
 
 - Read the ticket via `dev-flow:tracker` and `dev-flow:git-host` `status` per repo. Select the requested stage id or the next applicable environment from that repo's progress. Skip repos outside this stage. Verify earlier stages and identify the revision to prove, including integration when required. For an allowed branch deployment use the reviewed branch SHA.
 - Read the corresponding `environments` entry and apply confirmed repo exceptions for this environment only. If the target or route is unknown, stop that repo and ask. Check for an existing deployment of that revision before any trigger.
+- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 
