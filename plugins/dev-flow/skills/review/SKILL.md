@@ -20,7 +20,7 @@ Follows the six parts of every stage. The user reviews before anything is commit
 3. When the plan named spec files, check the diff changes them; a missing update is a finding to fix before the commit. Commit per logical change, by the commit rules of `dev-flow:git-host` (the org's language and template, the repo's history style first); only when the `commit` gate allows and the repo has a `user.email`.
 4. For hosted review, use `dev-flow:git-host` `open-pr` with the criteria and proof. For local review, record the branch, reviewed SHA and diff summary. Follow the push gate if the repo requires a push.
 5. Check `status` for that SHA. Wait for required CI and record agreed manual results where applicable. When CI is explicitly absent, record the alternative check and its result. A required check with no matching result blocks integration.
-6. For an own repo that requires integration now, request approval for `merge`. For client work or an external owner, leave integration to them. Record deferred integration separately from review.
+6. For an own repo that requires integration now, first prove each environment with `deploy.on: local` (`/dev-flow:environment <ticket> <id>`, without asking, G117), then request approval for `merge`. For client work or an external owner, leave integration to them. Record deferred integration separately from review.
 
 ## Exit proof
 

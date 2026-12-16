@@ -38,7 +38,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 ## Security
 
 - Never put secrets in code, versioned config, fixtures, docs, logs, commits or output; refer to keys by name.
-- Never read or print `~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube/config`, `~/.docker/config.json`, `~/.netrc`, `~/.vault-token`, `~/.config/gh`, `~/.codex/auth.json`, `~/.claude.json`, `.env*` and `*.pem` files or credentials unless the user asks explicitly.
+- Never read or print `~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube/config`, `~/.docker/config.json`, `~/.netrc`, `~/.vault-token`, `~/.config/gh`, `~/.codex/auth.json`, `~/.claude.json`, `~/.cache/agents-dev-flow-kit/browser`, `.env*` and `*.pem` files or credentials unless the user asks explicitly.
 - A secret a command needs (from a vault, a key store, a cloud secret manager) goes into that command's environment, never to the output or a file: `VAR=$(<read command>) <command>`, never the read command alone.
 - Never weaken a control to make a build or a test pass (auth off, wider CORS, `--no-verify`). When the project's pattern is insecure, flag it and ask before following it. Report vulnerabilities you see, even outside the task.
 - When a hook or a permission rule refuses something, do not work around it: explain and ask the user.
