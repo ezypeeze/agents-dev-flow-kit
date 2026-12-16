@@ -18,7 +18,7 @@ const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").trim(
 function label(a, tab) {
   if (a.pane_name) return a.pane_name;
   if (tab?.named) return tab.name;
-  const live = clean(a.title);
+  const live = a.app === "codex" ? clean(a.title).split(" | ")[0].trim() : clean(a.title); // Codex titles read `name | folder`
   const path = /^[~/]/.test((a.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && !path && !live.includes("@") && live !== a.program?.name && live.toLowerCase() !== a.program?.key;
   return telling ? live : a.program?.name ?? a.tab_name;
