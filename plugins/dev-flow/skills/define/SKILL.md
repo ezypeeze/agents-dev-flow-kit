@@ -30,7 +30,7 @@ The first stage of the org's flow (`stages` in `$DEVFLOW_ORG_CONFIG`). Every sta
 
 ## Gate
 
-- Apply this stage's `exit` gate from `org.yaml`: on `go`, `move` the ticket to the next stage and report; on `ask`, show the criteria and wait for the user's yes.
+- Apply this stage's `exit` gate from `org.yaml`: on `go`, `move` the ticket to the next stage and report; on `ask`, show the criteria and wait for the user's yes. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the criteria; its approval is the yes. In Codex, ask in the session.
 
 ## Where we are
 

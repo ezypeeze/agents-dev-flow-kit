@@ -26,7 +26,7 @@ Follows the six parts of every stage. Reads `release` and the production environ
 
 ## Gate
 
-- `release` is ask. Obtain explicit confirmation when there is no native prompt. Apply the stage's `exit` only with its proof.
+- `release` is ask. Obtain explicit confirmation when there is no native prompt. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with what goes to production, the version and how it will be proven; its approval is the yes. In Codex, ask in the session. Apply the stage's `exit` only with its proof.
 
 ## Where we are
 

@@ -10,6 +10,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Entry
 
+- In Claude Code, enter plan mode with EnterPlanMode first, unless the session is already in it: it keeps the stage read-only, and ExitPlanMode, the gate below, shows the plan in a panel the user can comment on (G122). In Codex, present the plan in the session.
 - `dev-flow:tracker` `read`: the ticket needs C1..Cn. If it has none, stop and propose `/dev-flow:define`.
 - Read each repo's `AGENTS.md` and `docs/references/` (how to run, test and prove), its spec when it keeps one (`docs/functional/`, `docs/technical/`), then the files the change touches.
 - Check every fact the user's request or the ticket states (a function that exists, a field an API returns) against those files before planning on it. A false one goes first in what you present, with the file that proves it.
@@ -31,7 +32,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Gate
 
-- Present the plan with ExitPlanMode; the user's approval is the gate. Then apply `exit` from `org.yaml`.
+- Present the plan with ExitPlanMode (in Codex, in the session and wait for a yes); the user's approval is the gate. Then apply `exit` from `org.yaml`.
 
 ## Where we are
 
