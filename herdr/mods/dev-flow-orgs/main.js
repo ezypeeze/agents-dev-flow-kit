@@ -111,9 +111,14 @@ export default class Orgs extends View {
       : p.tint ? svg(p.icon).size(14).flex_none().text_color(t.muted) : image(p.icon).size(14).flex_none();
     const row = (id, active, onClick) => h_flex().id(id).h(28).px(8).gap(7).rounded(6).flex_none().items_center()
       .when(active, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).cursor_pointer().on_click(onClick);
+    // A double-click asks for the name, as on Herdr's tab bar.
+    const renamable = (el, command, args) => el.on_mouse_down("left", (e) => { if (e.click_count === 2) run(command, args); });
     const text = (s, color = t.foreground) => div().flex_1().min_w(0).truncate().text_color(color).child(s);
     const heading = (s) => div().h(28).px(8).pt(10).flex_none().text_size(11.5).font_medium().text_color(t.dim).truncate().child(s);
-    const agentRow = (x, detail) => row(`agent-${x.a.address}`, x.a.focused, () => run("pane.focus", { pane: x.a.pane }))
+    // Beside other agents in one tab, the name goes to the agent's pane, so each row keeps its own.
+    const alone = (a) => list.filter((y) => y.a.tab === a.tab).length === 1;
+    const agentRow = (x, detail) => renamable(row(`agent-${x.a.address}`, x.a.focused, () => run("pane.focus", { pane: x.a.pane })),
+      ...(alone(x.a) ? ["tab.rename", { id: x.a.tab }] : ["pane.rename", { pane: x.a.pane }]))
       .when(!detail, (el) => el.pl(24))
       .child(icon(x.a.program))
       .child(text(label(x.a, tabs.get(x.a.tab)), x.a.status === "idle" ? t.muted : t.foreground))
@@ -138,7 +143,7 @@ export default class Orgs extends View {
       .when(orgRows.length > 0, (el) => el.child(heading("Orgs")).children(orgRows))
       .child(heading(cur ?? (this.orgs.length ? "Other spaces" : "Spaces")))
       .children(groups.flatMap((g) => [
-        row(`space-${g.s.id}`, g.s.active, () => run("space.select", { id: g.s.id }))
+        renamable(row(`space-${g.s.id}`, g.s.active, () => run("space.select", { id: g.s.id })), "space.rename", { id: g.s.id })
           .child(text(g.s.name)).child(mark(g.s.status)),
         ...g.members.map((x) => agentRow(x, null)),
       ]))
