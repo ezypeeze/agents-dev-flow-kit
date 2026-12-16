@@ -2,7 +2,7 @@
 
 Through the official Trello MCP server, named in the org's `.mcp.json` (default `trello`, or `tracker.server`). If it is not connected, tell the user to run `/mcp` and authenticate it. The exact tool names are the server's: list them from the session's tools before the first call and pick by purpose; they are still to be confirmed against the live server (G37), so report any operation the server cannot do instead of working around it.
 
-Card keys are a board prefix and a number (`<PREFIX>-<n>`); `tracker.boards` lists the prefixes, and the board is found by prefix.
+Card keys are a board prefix and a number (`<PREFIX>-<n>`); `tracker.boards` lists the prefixes, and the board is found by prefix. A card link (`https://trello.com/c/<shortLink>/<n>-<title>`) or a card id gives the card: its key is its board's prefix and its number (`idShort`), and its link is the card's `url`.
 
 | Operation | Recipe |
 |---|---|

@@ -4,20 +4,25 @@ import { div, image } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState } from "gpui-base";
 import { agents, exec, hc, knownAgents, notify, run, spaces, terminals, theme, window } from "herdr";
 
-const LABEL = "dev-flow.ticket";
+const LABEL = "dev-flow.ticket", LINK = "dev-flow.link";
 const kinds = { claude: "claude-code", codex: "codex" };
-const KEY = /^[A-Za-z0-9][\w.-]{0,63}$/;
+const REF = /^(https?:\/\/\S{1,2000}|[\w.-]{1,64})$/; // what the field takes (G113): a key, a tracker's id or a link
+// A link without scheme, query, fragment, trailing slash and end title slug (Trello's `/<n>-<words>`), to compare copies.
+const bare = (s) => String(s ?? "").replace(/^\w+:\/\//, "").replace(/[?#].*$/, "").replace(/\/+$/, "").replace(/\/\d+-[^/]*$/, "");
+// Whether a ticket is the one a key, link or id names: its key, its link (or the link's start), or a segment of it.
+const names = (x, ref, u = bare(x.url), r = bare(ref)) => x.key.toLowerCase() === ref.toLowerCase() || (Boolean(u) && (u === r || u.startsWith(`${r}/`) || r.startsWith(`${u}/`) || u.split("/").includes(ref)));
 
 // One JSON line for the stages, then one per ticket. $1 org, $2 its folder, $3 its worktrees, $4 one key (with or without a file).
-// Claude Code takes a session id at start, so it is made from org and key; Codex logs each name it gives a session.
+// Claude Code takes a session id at start, made from org and key, or else (started from a link) is found by name, like Codex.
 const READ = `cd "$2" || exit 1
 [ -n "$4" ] || yq -o=json -I0 '{"stages": .stages}' .claude/org.yaml
 for f in .tickets/\${4:-*}.md; do
   k=\${4:-$(basename "$f" .md)}; [ -n "$4" ] || [ -f "$f" ] || continue
-  m=$(yq --front-matter=extract -o=json -I0 '{"title": .title, "status": .status}' "$f" 2>/dev/null) && [[ $m == {* ]] || m='{}'
+  m=$(yq --front-matter=extract -o=json -I0 '{"title": .title, "status": .status, "url": .url}' "$f" 2>/dev/null) && [[ $m == {* ]] || m='{}'
   n=0; for w in "$3/$k"/*/; do [ -e "$w.git" ] && n=$((n + $(git --no-optional-locks -C "$w" status --porcelain 2>/dev/null | wc -l))); done
   h=$(printf %s "dev-flow:$1/$k" | git hash-object --stdin); u=\${h:0:8}-\${h:8:4}-5\${h:13:3}-8\${h:17:3}-\${h:20:12}
   c=$(compgen -G "\${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/*/$u.jsonl" | head -1)
+  [ -n "$c" ] || [[ $m != *'"url":"'* ]] || { c=$(grep -l -F '"customTitle":"'"$k"'"' "\${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/$(printf %s "$PWD" | tr -c 'A-Za-z0-9' -)"/*.jsonl 2>/dev/null | tail -1); [ -z "$c" ] || u=$(basename "$c" .jsonl); }
   x=$(jq -r --arg k "$k" 'select(.thread_name == $k).id' "\${CODEX_HOME:-$HOME/.codex}/session_index.jsonl" 2>/dev/null | tail -1)
   jq -nc --argjson m "$m" --arg k "$k" --arg u "$u" --arg c "$c" --arg x "$x" --argjson n "$n" '$m + {key: $k, id: $u, files: $n, claude: ($c != ""), codex: $x}'
 done`;
@@ -25,7 +30,7 @@ done`;
 export class Cockpit {
   constructor() {
     this.data = new Map(); // org name -> { stages, tickets }
-    this.input = InputState.new({ placeholder: "Ticket key" });
+    this.input = InputState.new({ placeholder: "Ticket key or link" });
   }
 
   async read(org, key = "") {
@@ -41,6 +46,23 @@ export class Cockpit {
       try { const [head, ...tickets] = await this.read(o); this.data.set(o.name, { stages: head?.stages ?? [], tickets }); } catch { /* a file being written: keep the last good board */ }
     }
     this.busy = false;
+    this.adopt();
+  }
+
+  // The key of what was typed: a ticket file's, one in the link (Jira) or text shaped like a key; else null (find()).
+  keyOf(org, ref) {
+    return this.data.get(org.name)?.tickets.find((x) => names(x, ref))?.key ?? (/^https?:/.test(ref) && ref.match(/[/=]([A-Z][A-Z0-9]*-\d+)(?=$|[/?&#])/))?.[1]
+      ?? (/^[A-Za-z][A-Za-z0-9]*-\d+$/.test(ref) ? ref : null);
+  }
+
+  // A session started from a link takes the key of the ticket file that names the link, as its tab's name (passed on to
+  // the session) and label. ponytail: runs only while the cockpit shows; move it to the sidebar if a name waits too long.
+  adopt() {
+    for (const a of agents()) {
+      const l = terminals().find((t) => t.address === a.address)?.labels ?? {}, cut = l[LINK]?.indexOf("/") ?? -1, org = l[LINK]?.slice(0, cut);
+      const x = cut > 0 && !l[LABEL] && this.data.get(org)?.tickets.find((t) => names(t, l[LINK].slice(cut + 1)));
+      if (x) { run("tab.rename", { id: a.tab, name: x.key }); hc(["label", a.address, `${LABEL}=${org}/${x.key}`]).catch(() => null); }
+    }
   }
 
   // The running agent of a ticket: one started here (its label survives a rename), else one whose session has the key as its name.
@@ -50,31 +72,33 @@ export class Cockpit {
       || (!labels.get(a.address) && (a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").split(" | ")[0].trim() === key)));
   }
 
-  async open(org, key, kind, cx) {
-    const now = this.live(org.name, key, kind);
+  // Without a key (a link or an id, ref), the agent finds it and writes the ticket file with the link (adopt()).
+  async open(org, key, kind, cx, ref = key) {
+    const now = key && this.live(org.name, key, kind);
     if (now) return run("pane.focus", { pane: now.pane });
     if (this.opening) return;
     this.opening = true;
     try {
-      const [ticket] = await this.read(org, key);
+      const [ticket] = key ? await this.read(org, key) : [{}];
       const agent = (await knownAgents()).find((a) => a.key === kind);
       if (!agent?.installed) throw new Error(`${kind} is not installed`);
-      const first = `Read ticket ${key} with the dev-flow:tracker skill and write its local ticket file as the skill says. Then say in a few lines where it stands and what comes next. Start no work and change nothing else.`;
-      const args = kind === "claude" ? (ticket.claude ? ["--resume", ticket.id] : ["--session-id", ticket.id, "-n", key, first])
-        : ticket.codex ? ["resume", ticket.codex] : [first];
+      const ask = `${key ? `Read ticket ${key} with the dev-flow:tracker skill and write its local ticket file as the skill says.`
+        : `Read the ticket at ${ref} with the dev-flow:tracker skill: find its key in this org and write its local ticket file as the skill says, with its link as \`url\`.`} Then say in a few lines where it stands and what comes next. Start no work and change nothing else.`;
+      const args = kind === "claude" ? (ticket.claude ? ["--resume", ticket.id] : [...(key ? ["--session-id", ticket.id] : []), "-n", key ?? (/^https?:/.test(ref) ? "New ticket" : ref), ask])
+        : ticket.codex ? ["resume", ticket.codex] : [ask];
       const space = spaces().find((s) => s.folder === org.folder);
       const made = await exec("herdr-app", ["do", space ? "tab.new" : "space.new", JSON.stringify({ ...(space ? { space: space.id } : { name: org.name }), folder: org.folder, argv: [...agent.run, ...args] })]);
       if (made.code !== 0) throw new Error(made.stdout || made.stderr);
       const { tab, terminal } = JSON.parse(made.stdout);
-      await hc(["label", terminal, `${LABEL}=${org.name}/${key}`]);
+      await hc(["label", terminal, key ? `${LABEL}=${org.name}/${key}` : `${LINK}=${org.name}/${ref}`]);
       this.opening = false;
       // Codex takes no name at start: name its tab once it runs (its first questions answered), and the sidebar passes
       // the name on to the session.
-      for (let i = 0; kind === "codex" && !ticket.codex && i < 600; i++) {
+      for (let i = 0; key && kind === "codex" && !ticket.codex && i < 600; i++) {
         if (agents().some((a) => a.address === terminal)) { run("tab.rename", { id: tab, name: key }); break; }
         await cx.sleep(1000);
       }
-    } catch (e) { notify({ title: `Could not open ${key}`, body: String(e.message ?? e), level: "error" }); } finally { this.opening = false; }
+    } catch (e) { notify({ title: `Could not open ${ref}`, body: String(e.message ?? e), level: "error" }); } finally { this.opening = false; }
   }
 
   render(cur) {
@@ -103,7 +127,10 @@ export class Cockpit {
     const lost = board.tickets.filter((x) => !stageOf(board, x));
     const columns = [...board.stages.filter((s) => !last(s)).map((s) => ({ name: s.status || s.id, list: board.tickets.filter((x) => stageOf(board, x) === s) })), ...(lost.length ? [{ name: "No stage", list: lost }] : [])];
     const fresh = (kind) => h_flex().id(`new-${kind}`).h(28).px(8).gap(5).rounded(6).items_center().border_1().border_color(t.border).cursor_pointer().hover((s) => s.bg(t.hover)).accessibility_label(`Open the ticket with ${kind}`)
-      .on_click((e, cx) => { const key = this.input.value().trim(); if (!KEY.test(key)) return notify({ title: "Type a ticket key first", level: "info" }); go(org, key, kind)(e, cx); this.input.set_value(""); }).child(image(`icons/${kind}.svg`).size(14));
+      .on_click((_e, cx) => {
+        const ref = this.input.value().trim();
+        if (!REF.test(ref)) return notify({ title: "Type a ticket key or link first", level: "info" });
+        cx.spawn((cx) => this.open(org, this.keyOf(org, ref), kind, cx, ref)); this.input.set_value(""); }).child(image(`icons/${kind}.svg`).size(14));
     return v_flex().id("cockpit").size_full().p(16).gap(14).text_color(t.foreground)
       .child(h_flex().gap(8).items_center().child(div().flex_1().text_size(15).font_medium().child(cur))
         .child(Input.new(this.input).w(190).h(28).px(9).rounded(6).border_1().border_color(t.border).text_size(12.5)).child(fresh("claude")).child(fresh("codex")))

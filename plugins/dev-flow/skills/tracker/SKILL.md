@@ -23,7 +23,10 @@ The contract is fixed; the adapter is the org's. Never call a tracker's tools or
 
 ## The local ticket file
 
-After every `read` and `move`, in every org, keep `<org folder>/.tickets/<KEY>.md` (format in `adapters/local.md`) in step: the cockpit board reads it (G112). Create it when missing, with only the frontmatter `key`, `title` and `status`; change only those lines in one that exists.
+After every `read` and `move`, in every org, keep `<org folder>/.tickets/<KEY>.md` (format in `adapters/local.md`) in step: the cockpit board reads it (G112). Create it when missing, with only the frontmatter `key`, `title`, `status` and `url`; change only those lines in one that exists.
+
+- `key` is the org's own key, the one the adapter's recipe names, even when the ticket came as a link or a tracker id (the cockpit starts a session that way when it does not know the key yet, and names the session after the file's key).
+- `url` is the ticket's link in the tracker, when it has one: the cockpit finds the ticket by it.
 
 - `status` is the `status` of the ticket's stage in `org.yaml`, or the stage's `id` when it has none. When the tracker's status maps to no stage, keep the file's value; in a new file use the stage being run, else leave it out. It follows the work's stage even when the client's tracker is not moved.
 - In an own org with a remote tracker it is a cache: nothing else goes in it, and the tracker wins when they differ. It is a local file, so no `tracker_write` gate applies.
