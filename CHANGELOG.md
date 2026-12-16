@@ -2,6 +2,13 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.3](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-12-16)
+
+
+### Features
+
+* **dev-flow:** show what waits for a yes in the plan panel ([#72](https://github.com/ezypeeze/agents-dev-flow-kit/issues/72)) ([4629dfc](https://github.com/ezypeeze/agents-dev-flow-kit/commit/4629dfcfc0a316f57589247459ee5fa72bb0385d))
+
 ## [1.0.0-beta.2](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-12-16)
 
 
