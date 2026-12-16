@@ -10,14 +10,11 @@ set -euo pipefail
 NAME=agents-dev-flow-kit
 KIT=""; [ -z "${BASH_SOURCE[0]:-}" ] || KIT=$(cd "$(dirname "$0")" && pwd -P) # empty from bash -c, even inside a clone (G107)
 CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
-SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME
-STATE=$SDIR/state.json
-HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
-CODEX=${CODEX_HOME:-$HOME/.codex}
+SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME; STATE=$SDIR/state.json
+HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app} CODEX=${CODEX_HOME:-$HOME/.codex}
 REPO=${DEVFLOW_REPO:-ezypeeze/agents-dev-flow-kit} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
 SCHEMA=$KIT/plugins/dev-flow/schema/org.schema.json
-MODE=${1:---apply}
-CHANGES=0 ORG="" NEW_ORGS=()
+MODE=${1:---apply} CHANGES=0 ORG="" NEW_ORGS=()
 
 die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "  $*" >&2; }
@@ -83,10 +80,7 @@ answer() { # jq path in the state, question, default: asks once, then never agai
 }
 adapter() { # org folder, type, name: the org's own adapter first, then the kit's (G98)
   # Discovery has only the kit's plain Git and file permissions. Provider rules come from extra_ask.
-  if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then
-    echo "$KIT/plugins/dev-flow/skills/$2/adapters/local.yaml"
-    return
-  fi
+  if [ "$3" = auto ] && [[ $2 = git-host || $2 = tracker ]]; then echo "$KIT/plugins/dev-flow/skills/$2/adapters/local.yaml"; return; fi
   local p=$1/.claude/adapters/$2/$3.yaml; [ -f "$p" ] || p=$KIT/plugins/dev-flow/skills/$2/adapters/$3.yaml; echo "$p"; }
 adapters() { # The adapter files an org.yaml uses: git host, tracker, then each observe and knowledge source.
   local f=${1%/.claude/org.yaml} o
@@ -230,6 +224,9 @@ S() { item --arg k seed --arg p "$1" --arg c "$2"; }
 V() { item --arg k json --arg f "$1" --argjson path "$2" --argjson v "$3"; }
 A() { item --arg k arr --arg f "$1" --argjson path "$2" --arg v "$3"; }
 J() { item --arg k arr --arg f "$1" --argjson path "$2" --argjson v "$3"; } # a JSON member, such as a hook
+B() { item --arg k block --arg p "$1" --arg c "$2"; } # the kit's block in a file the user also edits (G120)
+# A file with the kit's block set to $2, or taken out when $2 is empty; the whole file an older install.sh wrote becomes the block.
+blk() { { cat "$1" 2>/dev/null || true; } | C=$2 awk 'BEGIN { b = "# BEGIN dev-flow: written by install.sh from .mcp.json; your own lines go outside (G120)"; e = "# END dev-flow"; c = ENVIRON["C"]; if (c != "") c = b "\n" c "\n" e } NR == 1 && /^# Written by install\.sh from \.mcp\.json/ { old = 1; next } old && /^\[/ { old = /^\[mcp_servers\./ } old { next } $0 == b { skip = 1; if (c != "") print c; c = ""; next } skip { if ($0 == e) skip = 0; next } { print } END { if (c != "") print c }'; }
 T() { item --arg k line --arg f "$1" --arg l "$2" ${3:+--arg t "$3"}; } # one TOML key at the top of a file, or in its table $3
 
 ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every kit adapter's rules, so no write goes unasked (G102).
@@ -310,7 +307,7 @@ desired() {
       r=$({ ask_rules "$y" 2>/dev/null | sed 's/^/prompt /'; yq '.extra_deny // [] | .[]' "$y" | sed 's/^/forbidden /'; } | cxrules)
       [ -z "$r" ] || F "$f/.codex/rules/dev-flow.rules" "$r"
       r=$(jq -rf "$KIT/providers/codex/mcp.jq" "$f/.mcp.json" 2>/dev/null || true)
-      [ -z "$r" ] || F "$f/.codex/config.toml" "# Written by install.sh from .mcp.json (G106): this org's MCP servers for Codex."$'\n'"$r"
+      [ -z "$r" ] || B "$f/.codex/config.toml" "$r"
     fi
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
       while IFS= read -r r; do item --arg k mcp --arg dir "$f" --argjson m "$r"; done
@@ -325,6 +322,7 @@ ok() { # Is the item true on disk right now?
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); [ -L "$p" ] && [ "$(readlink "$p")" = "$(get "$i" .t)" ] ;;
     file) p=$(get "$i" .p); [ -f "$p" ] && [ ! -L "$p" ] && [ "$(cat "$p")" = "$(get "$i" .c)" ] ;;
+    block) p=$(get "$i" .p); [ -f "$p" ] && [ "$(blk "$p" "$(get "$i" .c)")" = "$(cat "$p")" ] ;;
     seed) [ -e "$(get "$i" .p)" ] ;;
     git) [ -e "$(get "$i" .p)/.git" ] ;;
     json) p=$(get "$i" .f); [ -f "$p" ] && jq -e --argjson i "$i" 'getpath($i.path) == $i.v' "$p" >/dev/null ;;
@@ -374,6 +372,7 @@ apply() {
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; ln -s "$(get "$i" .t)" "$p" ;;
     file | seed) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; backup "$p"; get "$i" .c > "$p" ;;
+    block) p=$(get "$i" .p); mkdir -p "$(dirname "$p")"; blk "$p" "$(get "$i" .c)" > "$p.tmp" && mv "$p.tmp" "$p" ;;
     git) git -C "$(get "$i" .p)" init -q ;;
     json) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; $i.v)' ;;
     arr) jset "$(get "$i" .f)" --argjson i "$i" 'setpath($i.path; (getpath($i.path) // []) - [$i.v] + [$i.v])' ;;
@@ -394,6 +393,7 @@ remove() { # Undoes an item only if it is still what the kit made, then restores
   case $(get "$i" .k) in
     link) p=$(get "$i" .p); [ "$(readlink "$p" 2>/dev/null)" = "$(get "$i" .t)" ] && rm "$p"; restore "$p" ;;
     file | seed) p=$(get "$i" .p); [ -f "$p" ] && [ "$(cat "$p")" = "$(get "$i" .c)" ] && rm "$p"; restore "$p" ;;
+    block) p=$(get "$i" .p); [ ! -f "$p" ] || { blk "$p" "" > "$p.tmp" && mv "$p.tmp" "$p"; grep -q . "$p" || rm "$p"; } ;;
     git) say "kept the git repo in $(get "$i" .p): it holds the org's history" ;;
     json) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) == $i.v then delpaths([$i.path]) else . end | prune($i.path[:-1])' ;;
     arr) p=$(get "$i" .f); [ ! -f "$p" ] || jset "$p" --argjson i "$i" "$PRUNE"'if getpath($i.path) then setpath($i.path; getpath($i.path) - [$i.v]) else . end | prune($i.path)' ;;
