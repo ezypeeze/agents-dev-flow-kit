@@ -11,6 +11,7 @@ Follows the six parts of every stage. Reads `release` and the production environ
 
 - Read tickets through `dev-flow:tracker` and each repo's flow and status through `dev-flow:git-host`. Include only repos due for production. Verify earlier proofs, the approved revision and the production target. Check for an existing deployment or in-flight run before triggering anything.
 - With `version: semver-tag`, fetch tags and list commits since the last version on the base. With `version: none`, compare against the last confirmed production revision and omit the bump. If the baseline is unknown, confirm the scope before triggering.
+- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 
