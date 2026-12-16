@@ -9,7 +9,7 @@ export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/s
 fail() { echo "codex test: $*"; exit 1; }
 o=$HOME/org && mkdir -p "$o/.claude" "$o/repo/src" "$XDG_CONFIG_HOME/agents-dev-flow-kit" && git init -q "$o/repo" && echo ORG-MARK > "$o/AGENTS.md"
 cp "$t/kit/plugins/dev-flow/evals/fixtures/orgs/mixed/expected.org.yaml" "$o/.claude/org.yaml"
-echo '{"mcpServers":{"tracker":{"type":"http","url":"https://mcp.example.com/mcp"}}}' > "$o/.mcp.json"
+echo '{"mcpServers":{"tracker":{"type":"http","url":"https://mcp.example.com/mcp","headers":{"Authorization":"Bearer ${T_B}","X-K":"${T_K}","X-S":"s"}},"tok":{"command":"sh","args":["-c","printf %s \"$OUT|$LIT\""],"env":{"OUT":"a\"`$(x)${T_A}","LIT":"l"}}}}' > "$o/.mcp.json"
 jq -n --arg f "$o" '{orgs: {solo: {folder: $f, worktrees: ($f + "/.wt"), git: "n"}}, codex: "y", managed: [], backups: {}}' > "$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json"
 "$t/kit/install.sh" < /dev/null > "$t/out.log" 2>&1 || { cat "$t/out.log"; fail "the install failed"; }
 (cd "$o/repo/src" && codex debug prompt-input hi 2>/dev/null) > "$t/prompt.txt"
@@ -20,6 +20,6 @@ pol() { codex execpolicy check --rules "$1" -- "${@:2}" | jq -r '.decision // "a
 [ "$(pol "$o/.codex/rules/dev-flow.rules" gh pr merge 7)" = prompt ] || fail "an org's merge does not ask in Codex"
 [ "$(pol "$o/.codex/rules/dev-flow.rules" gh pr view 7)" = allow ] || fail "an org's rules ask for a read"
 [ "$(pol "$CODEX_HOME/rules/dev-flow.rules" rm -rf build)" = prompt ] || fail "the kit's ask rules do not reach Codex"
-python3 -c 'import sys, tomllib; assert tomllib.load(open(sys.argv[1], "rb"))["mcp_servers"]["tracker"]["url"]' "$o/.codex/config.toml" ||
-  fail "the org's MCP servers are not in its Codex config"
+python3 -c 'import subprocess, sys, tomllib; m = tomllib.load(open(sys.argv[1], "rb"))["mcp_servers"]; r, s = m["tracker"], m["tok"]; assert r["url"] and r["bearer_token_env_var"] == "T_B" and r["env_http_headers"] == {"X-K": "T_K"} and r["http_headers"] == {"X-S": "s"}; assert s["env_vars"] == ["T_A"] and subprocess.run([s["command"], *s["args"]], env={"PATH": "/usr/bin:/bin", "T_A": "v $1", **s["env"]}, capture_output=True, text=True).stdout == "a\"`$(x)v $1|l"' "$o/.codex/config.toml" &&
+  (cd "$o/repo" && codex mcp list >/dev/null 2>&1) || fail "the org's MCP servers, or their variables (G111), are not in its Codex config"
 echo "codex tests: passed"

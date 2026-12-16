@@ -4,7 +4,7 @@
 #   install.sh              ask what is missing, apply what reality lacks, prune what the kit dropped
 #   install.sh --check      report what would change; exit 1 if anything would
 #   install.sh --uninstall  remove everything it created and restore what it replaced
-# Rotate a local MCP secret: claude mcp remove -s local <name> in the org folder, then run again.
+# Rotate an MCP secret: change the variable .mcp.json names (G111); one in local_mcp: claude mcp remove -s local <name> in the org folder, then run again.
 set -euo pipefail
 
 NAME=agents-dev-flow-kit
@@ -206,6 +206,8 @@ orgs() {
     stages "$o" "$f/.claude/org.yaml"; q=$(no_server "$f")
     [ -z "$q" ] || { say "$o: no MCP server in .mcp.json or local_mcp for: $q. Its stages cannot reach them"
       [ "$MODE" = --check ] || [ "$(prompt "Open onboard to set them up? (y/n)" y)" != y ] || onboard "$o" "$f" "org --reconfigure"; }
+    q=$(jq -r '[.mcpServers // {} | .. | strings | scan("\\$\\{(\\w+)\\}")[0] | select(startswith("CLAUDE_") | not)] | unique[]' "$f/.mcp.json" 2>/dev/null | while IFS= read -r r; do [ -n "${!r:-}" ] || echo "$r"; done | paste -sd ' ' - || true) # names only, never a value (G111)
+    [ -z "$q" ] || say "$o: .mcp.json needs $q, not exported in this shell. Export it in your shell profile, then open a new terminal"
     answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
     answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
     # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
@@ -306,8 +308,7 @@ desired() {
     if [ "$(st .codex)" = y ]; then # Codex reads these from the org folder, its project root (G106)
       r=$({ ask_rules "$y" 2>/dev/null | sed 's/^/prompt /'; yq '.extra_deny // [] | .[]' "$y" | sed 's/^/forbidden /'; } | cxrules)
       [ -z "$r" ] || F "$f/.codex/rules/dev-flow.rules" "$r"
-      r=$(jq -r '.mcpServers // {} | to_entries[] | "[mcp_servers.\(.key | tojson)]", (.value | if .url then "url = \(.url | tojson)"
-        else "command = \(.command | tojson)\nargs = \(.args // [] | tojson)" end), ""' "$f/.mcp.json" 2>/dev/null || true)
+      r=$(jq -rf "$KIT/providers/codex/mcp.jq" "$f/.mcp.json" 2>/dev/null || true)
       [ -z "$r" ] || F "$f/.codex/config.toml" "# Written by install.sh from .mcp.json (G106): this org's MCP servers for Codex."$'\n'"$r"
     fi
     yq -o=json -I=0 '.local_mcp // [] | .[]' "$y" |
