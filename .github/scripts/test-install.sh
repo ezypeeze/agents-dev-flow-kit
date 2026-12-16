@@ -72,7 +72,7 @@ jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$
 # The README's one command, run inside a clone with no DEVFLOW_REF (G107): it takes the published kit, on the branch the state
 # remembers, though this stand-in claude, like the real one, refuses a source its settings do not name.
 mkdir -p "$t/b2" "${st%/*}" "$CLAUDE_CONFIG_DIR/plugins" "$t/pub" && echo 'echo "published $*"' > "$t/pub/install.sh"; m='.extraKnownMarketplaces["agents-dev-flow-kit"]'
-printf '#!/usr/bin/env bash\n[ "$4" = "o/k#next" ] && jq -e '\''%s.source.ref == "next" and %s.autoUpdate'\'' "$CLAUDE_CONFIG_DIR/settings.json" >/dev/null && echo "{\\"agents-dev-flow-kit\\":{\\"installLocation\\":\\"%s\\"}}" > "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json"\n' "$m" "$m" "$t/pub" > "$t/b2/claude" && chmod +x "$t/b2/claude"
+printf '#!/usr/bin/env bash\n[ "$3" = update ] && exit 0\n[ "$4" = "o/k#next" ] && jq -e '\''%s.source.ref == "next" and %s.autoUpdate'\'' "$CLAUDE_CONFIG_DIR/settings.json" >/dev/null && echo "{\\"agents-dev-flow-kit\\":{\\"installLocation\\":\\"%s\\"}}" > "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json"\n' "$m" "$m" "$t/pub" > "$t/b2/claude" && chmod +x "$t/b2/claude"
 echo '{"orgs":{},"managed":[],"backups":{},"ref":"next"}' > "$st"; jq "$m"' = {source: {source: "github", repo: "o/k", ref: "old"}, autoUpdate: true}' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
 one() { (cd "$t/kit" && PATH=$1:$PATH DEVFLOW_REPO=o/k bash -c "$(cat install.sh)" < /dev/null > "$t/out.log" 2>&1); grep -q "^published" "$t/out.log" || { cat "$t/out.log"; fail "the one command did not switch branch ($2)"; }; }
 one "$t/b2" "Claude Code"

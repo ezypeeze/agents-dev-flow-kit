@@ -49,12 +49,12 @@ if [ ! -f "$SCHEMA" ]; then
   if command -v claude >/dev/null; then # it refuses a source other than the one its settings name, so that entry changes first (G107)
     jq -e --arg n "$NAME" '.extraKnownMarketplaces[$n].source.source == "github"' "$us" >/dev/null 2>&1 && { old=$(cat "$us")
       new=$(jq --arg n "$NAME" --arg r "$REPO" --arg f "$ref" '.extraKnownMarketplaces[$n].source = {source: "github", repo: $r} + if $f != "" then {ref: $f} else {} end' "$us"); echo "$new" > "$us"; }
-    claude plugin marketplace add "$REPO${ref:+#$ref}" >&2 && r=$(clone) || { [ -z "$old" ] || echo "$old" > "$us"; die "could not add the marketplace"; }
+    claude plugin marketplace add "$REPO${ref:+#$ref}" >&2 && claude plugin marketplace update "$NAME" >&2 && r=$(clone) || { [ -z "$old" ] || echo "$old" > "$us"; die "could not add the marketplace"; }
     [ "$MODE" = --check ] || { jq -r --arg n "@$NAME" '.plugins | to_entries[] | select(.key | endswith($n)) | .key as $k | .value[] | [$k, .scope, (.projectPath // "."), .gitCommitSha] | @tsv' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/installed_plugins.json" 2>/dev/null || true; } | while IFS=$'\t' read -r p s d c; do [ "$c" = "$(git -C "$r" rev-parse HEAD)" ] || (cd "$d" && claude plugin uninstall -s "$s" "$p" && claude plugin install -s "$s" "$p") </dev/null >&2 || echo "run: claude plugin uninstall -s $s $p, then install it again" >&2; done # same version, another commit: Claude Code keeps its copy (G119)
   elif command -v codex >/dev/null; then
     cxadd() { codex plugin marketplace add "$REPO" ${ref:+--ref "$ref"} >&2; }
     cxadd || { [ -n "$(cxclone)" ] && codex plugin marketplace remove "$NAME" >&2 && cxadd; } || die "could not add the marketplace" # another branch: remove first
-    r=$(cxclone)
+    codex plugin marketplace upgrade "$NAME" >&2 || true; r=$(cxclone) # an add on disk already fetches nothing (G119)
   else die "install Claude Code (https://code.claude.com/docs) or Codex first"; fi
   exec bash "$r/install.sh" "$@"
 fi
