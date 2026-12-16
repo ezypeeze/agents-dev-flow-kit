@@ -1,9 +1,10 @@
 // The kit's sidebar (G8, G25): one row per org, the shown org's spaces with their agents, then the other orgs'
 // agents at the bottom. The orgs are the folders the user gave install.sh (its state.json); a pane belongs to the
-// org whose folder or worktree root holds its working directory. Tab names and icons are Herdr's own tab bar.
+// org whose folder or worktree root holds its working directory. Tab names and icons are Herdr's own tab bar;
+// naming an agent's tab renames its session (G112).
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, checking, exec, home, panes, readTextFile, run, setAgentOrder, spaces, theme, watchFolder } from "herdr";
+import { agents, checking, exec, hc, home, panes, readTextFile, run, setAgentOrder, spaces, theme, watchFolder } from "herdr";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = (status) => rank[status] ?? 0;
@@ -22,10 +23,16 @@ function label(a, tab) {
   return telling ? live : a.program?.name ?? a.tab_name;
 }
 
+// Agents whose `/rename <name>` names the session and shows in the terminal's title.
+const renames = new Set(["claude-code", "codex"]);
+
 export default class Orgs extends View {
   init(_props, cx) {
     this.orgs = [];
+    this.names = new Map(); // tab id -> the name last seen on it
+    this.pending = new Map(); // tab id -> the name its session still has to take
     if (checking()) return;
+    cx.timer.every(1000, () => this.syncNames());
     cx.spawn(async (cx) => {
       const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit"']).catch(() => null);
       const dir = r?.stdout || `${home()}/.config/agents-dev-flow-kit`;
@@ -42,6 +49,36 @@ export default class Orgs extends View {
       const orgs = JSON.parse((await readTextFile(file)) ?? "{}").orgs ?? {};
       this.orgs = Object.entries(orgs).map(([name, o]) => ({ name, folder: o.folder, roots: [o.folder, o.worktrees].filter(Boolean) }));
     } catch { /* install.sh is writing it: keep the last good list */ }
+  }
+
+  // A name given to a tab while its agent runs goes to the session, and the tab goes back to following the session's
+  // title, so a rename on either side shows on both. Tabs named before, or with several agents, keep Herdr's name.
+  syncNames() {
+    const all = agents(), seen = new Map();
+    for (const tab of spaces().flatMap((s) => s.tabs)) {
+      const name = tab.named ? tab.name.replace(/\p{Cc}+/gu, " ").trim() : "";
+      const before = this.names.get(tab.id);
+      seen.set(tab.id, name);
+      const own = all.filter((a) => a.tab === tab.id);
+      const agent = own.length === 1 && renames.has(own[0].app) ? own[0] : null;
+      if (!name || !agent) this.pending.delete(tab.id);
+      else if (before !== undefined && before !== name) this.pending.set(tab.id, name);
+      if (this.pending.has(tab.id) && !this.sending && (agent.status === "idle" || agent.status === "done")) this.rename(tab.id, agent.address);
+    }
+    this.names = seen;
+    for (const id of this.pending.keys()) if (!seen.has(id)) this.pending.delete(id);
+  }
+
+  // One at a time. herdr-core refuses an agent waiting on a dialog; a refused name stays pending for the next tick.
+  async rename(id, address) {
+    const name = this.pending.get(id);
+    this.sending = true;
+    try {
+      const r = await hc(["send", address, `/rename ${name}`]);
+      if (r.code !== 0 || this.pending.get(id) !== name) return;
+      this.pending.delete(id);
+      run("tab.rename", { id, name: "" });
+    } catch { /* herdr-core did not answer: the next tick tries again */ } finally { this.sending = false; }
   }
 
   // The deepest root wins, so an org inside another org's folder keeps its own panes.
