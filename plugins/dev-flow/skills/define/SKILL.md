@@ -12,6 +12,7 @@ The first stage of the org's flow (`stages` in `$DEVFLOW_ORG_CONFIG`). Every sta
 
 - Read the ticket with `dev-flow:tracker` `read`. If there is no ticket and the user wants one, `create` it in the right place (on a client tracker only with the user's OK).
 - Search `$DEVFLOW_WIKI` and `$DEVFLOW_NOTES` for the topic before asking anything. If the ticket contradicts a note, stop and show the user both.
+- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 

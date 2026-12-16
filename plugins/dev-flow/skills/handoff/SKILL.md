@@ -11,6 +11,7 @@ Follows the six parts of every stage. Use when the next owner takes over. In cli
 ## Entry
 
 - Read the ticket via `dev-flow:tracker` and `dev-flow:git-host` `status` per repo. Require review evidence for the revision and the applicable checks. Identify the receiving team and its acceptance condition.
+- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 
