@@ -150,6 +150,12 @@ stages() { # org, org.yaml: stages that name this kit's old name (G103) change a
   fi
   for n in $(yq '.stages[].skill | select(test("^dev-flow(-client)?:"))' "$y"); do [ -f "$KIT/plugins/${n%%:*}/skills/${n#*:}/SKILL.md" ] || say "$1: a stage names $n, which this kit does not have"; done
 }
+no_server() { # org folder: the MCP servers its tracker, health and knowledge sources need that its files do not set up (G110)
+  local y=$1/.claude/org.yaml k a s
+  yq '([.tracker | {"k": "tracker"} * .] + [.observe // [] | .[] | {"k": "observe"} * .] + [.knowledge // [] | .[] | {"k": "wiki"} * .])[] | select(.adapter != "auto") | .k + " " + .adapter + " " + (.server // "")' "$y" |
+    while read -r k a s; do [ -n "$s" ] || s=$(yq '.requires.mcp // ""' "$(adapter "$1" "$k" "$a")")
+      [ -z "$s" ] || jq -e --arg s "$s" '.mcpServers[$s]' "$1/.mcp.json" >/dev/null 2>&1 || [ -n "$(yq ".local_mcp // [] | .[] | select(.name == \"$s\")" "$y")" ] || echo "$s"; done | sort -u | paste -sd ' ' -
+}
 first_commit() { # org, folder: its own repo starts with a commit (G79), only with an identity the user set and nothing secret
   local why="" g=(git -C "$2"); [ -e "$2/.git" ] && ! "${g[@]}" rev-parse -q --verify HEAD >/dev/null || return 0
   if [ -z "$("${g[@]}" config user.name)" ] || [ -z "$("${g[@]}" config user.email)" ]; then
@@ -197,7 +203,9 @@ orgs() {
         continue
       fi
     fi
-    stages "$o" "$f/.claude/org.yaml"
+    stages "$o" "$f/.claude/org.yaml"; q=$(no_server "$f")
+    [ -z "$q" ] || { say "$o: no MCP server in .mcp.json or local_mcp for: $q. Its stages cannot reach them"
+      [ "$MODE" = --check ] || [ "$(prompt "Open onboard to set them up? (y/n)" y)" != y ] || onboard "$o" "$f" "org --reconfigure"; }
     answer "[\"orgs\",\"$o\",\"worktrees\"]" "Worktree root for $o:" "$f/.worktrees"
     answer "[\"orgs\",\"$o\",\"git\"]" "Keep $o's config in a git repo in its folder (G79)? (y/n)" y
     # shellcheck disable=SC2046 # one word per CLI name: the org's own needs, then its adapters'
@@ -233,8 +241,6 @@ ask_rules() { # Gates x adapters (G73). An auto git host or tracker takes every 
         yq ".actions.$g // [] | .[]" "$a" | while IFS= read -r t; do if [ "$t" = "*" ]; then echo "mcp__$srv"; else echo "mcp__${srv}__$t"; fi; done
       done)
     if [ -n "$r" ]; then echo "$r"; else say "$(yq .name "$y"): gate $g is ask, but no adapter rule enforces it (extra_ask can)"; fi
-    for srv in $(sed -n 's/^mcp__\(.*\)__[^_].*/\1/p' <<< "$r" | sort -u); do jq -e --arg s "$srv" '.mcpServers[$s]' "${y%/.claude/org.yaml}/.mcp.json" >/dev/null 2>&1 ||
-      [ -n "$(yq ".local_mcp // [] | .[] | select(.name == \"$srv\")" "$y")" ] || say "$(yq .name "$y"): ask rules name the MCP server $srv, which is not in .mcp.json or local_mcp (set tracker.server)"; done
   done
   yq '.extra_ask // [] | .[]' "$y"
 }
@@ -289,9 +295,7 @@ desired() {
       F "$d/CLAUDE.md" "@AGENTS.md"; d=$(basename "$d")
       ign+=$'\n'"!/$d/"$'\n'"/$d/*"$'\n'"!/$d/AGENTS.md"$'\n'"!/$d/CLAUDE.md"
     done
-    if [ "$(st ".orgs[\"$o\"].git")" = y ]; then
-      item --arg k git --arg p "$f"; S "$f/.gitignore" "$ign"
-    fi
+    [ "$(st ".orgs[\"$o\"].git")" = y ] && { item --arg k git --arg p "$f"; S "$f/.gitignore" "$ign"; }
     V "$sl" '["env","DEVFLOW_WORKTREES"]' "$(str "$(st ".orgs[\"$o\"].worktrees")")"
     V "$sl" '["env","DEVFLOW_ORG_CONFIG"]' "$(str "$y")"
     [ "$(yq '.wiki_org // ""' "$y")" = "" ] || V "$sl" '["env","DEVFLOW_WIKI_ORG"]' "$(str "$(yq .wiki_org "$y")")"
@@ -414,12 +418,8 @@ esac
 
 if [ "$MODE" != --uninstall ]; then
   orgs
-  if [ -d "$HERDR" ]; then
-    answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
-  fi
-  if command -v codex >/dev/null; then
-    answer '["codex"]' "Set up Codex too (the plugin, agents, guard, session hook and command rules)? (y/n)" y
-  fi
+  [ ! -d "$HERDR" ] || answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y
+  ! command -v codex >/dev/null || answer '["codex"]' "Set up Codex too (the plugin, agents, guard, session hook and command rules)? (y/n)" y
   if [ ! -f "$SDIR/local.md" ]; then
     if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))
     else cp "$KIT/plugins/dev-flow/templates/local.md" "$SDIR/local.md"; say "created $SDIR/local.md: describe this machine there"; fi
