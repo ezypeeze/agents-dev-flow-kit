@@ -130,7 +130,7 @@
       }
     },
     "local_mcp": {
-      "type": "array",
+      "type": "array", "description": "MCP servers install.sh registers in Claude Code's local scope, asking for each token. Prefer .mcp.json with ${VAR}, which Codex reads too (G111).",
       "items": {
         "type": "object", "required": ["name", "purpose", "command", "how"],
         "patternProperties": { "^x-": true }, "additionalProperties": false,
