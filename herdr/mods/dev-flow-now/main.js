@@ -47,8 +47,8 @@ export default class Now extends View {
     // Files and Changes have no place in this layout: Now takes their column, so sheet-tabs offers no button for them.
     if ((shared("workspace.panels") ?? []).length) setShared("workspace.panels", []);
     cx.spawn(async (cx) => {
-      const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit"']).catch(() => null);
-      const dir = r?.stdout || `${home()}/.config/agents-dev-flow-kit`;
+      const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/dev-flow-kit"']).catch(() => null);
+      const dir = r?.stdout || `${home()}/.config/dev-flow-kit`;
       for (;;) {
         try {
           const st = JSON.parse((await readTextFile(`${dir}/state.json`)) ?? "{}");

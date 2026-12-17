@@ -7,19 +7,21 @@
 # Rotate an MCP secret: change the variable .mcp.json names (G111); one in local_mcp: claude mcp remove -s local <name> in the org folder, then run again.
 set -euo pipefail
 
-NAME=agents-dev-flow-kit
+NAME=dev-flow-kit
 KIT=""; [ -z "${BASH_SOURCE[0]:-}" ] || KIT=$(cd "$(dirname "$0")" && pwd -P) # empty from bash -c, even inside a clone (G107)
 CONF=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 SDIR=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME; STATE=$SDIR/state.json
+OLD=agents-dev-flow-kit # the kit's name up to 1.0.0-beta.7: its folders move to the new name (G134)
+for d in "${XDG_CONFIG_HOME:-$HOME/.config}" "${XDG_CACHE_HOME:-$HOME/.cache}"; do [ ! -d "$d/$OLD" ] || [ -e "$d/$NAME" ] || mv "$d/$OLD" "$d/$NAME"; done
 HERDR=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
-REPO=${DEVFLOW_REPO:-ezypeeze/agents-dev-flow-kit} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
+REPO=${DEVFLOW_REPO:-ezypeeze/dev-flow-kit} # the kit's GitHub repo; a fork sets its own. DEVFLOW_REF picks a branch or tag; empty is the default.
 SCHEMA=$KIT/plugins/dev-flow/schema/org.schema.json
 MODE=${1:---apply} CHANGES=0 ORG="" NEW_ORGS=()
 
 die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "  $*" >&2; }
 case $MODE in --apply | --check | --uninstall) ;; *) die "unknown option $MODE (see the top of this file)" ;; esac
-clone() { jq -r --arg n "$NAME" '.[$n].installLocation // empty' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/known_marketplaces.json" 2>/dev/null || true; }
+clone() { jq -r --arg n "${1:-$NAME}" '.[$n].installLocation // empty' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/known_marketplaces.json" 2>/dev/null || true; }
 prompt() { # question, default: one line from the user, or the default when there is no input
   local a; printf '%s [%s] ' "$1" "$2" >&2; read -r a || a=""; echo "${a:-$2}"; }
 
@@ -41,7 +43,7 @@ tools jq yq git || die "jq, yq and git are needed to go on"
 yq --version 2>&1 | grep -q mikefarah || die "yq must be v4 from github.com/mikefarah/yq (the Python yq reads YAML differently)"
 tools claude gitleaks check-jsonschema || true
 # One command from a download (G92): add the marketplace and run the copy Claude Code keeps updated.
-if [ ! -f "$SCHEMA" ]; then
+if [ ! -f "$SCHEMA" ] || [ "$KIT" = "$(clone "$OLD")" ]; then # the old clone goes below, so it hands over too
   ref=${DEVFLOW_REF-$(jq -r '.ref // empty' "$STATE" 2>/dev/null || true)} us=$CONF/settings.json old="" # no DEVFLOW_REF: the branch kept from before
   if command -v claude >/dev/null; then # it refuses a source other than the one its settings name, so that entry changes first (G107)
     jq -e --arg n "$NAME" '.extraKnownMarketplaces[$n].source.source == "github"' "$us" >/dev/null 2>&1 && { old=$(cat "$us")
@@ -397,6 +399,10 @@ while IFS= read -r i <&3; do
   CHANGES=$((CHANGES + 1)); say "apply: $(desc "$i")"
   [ "$MODE" = --check ] || apply "$i"
 done 3< "$DES"
+if [ -n "$(clone "$OLD")" ]; then # the marketplace under the kit's old name, with the plugins it installed (G134)
+  CHANGES=$((CHANGES + 1)); say "remove: the $OLD marketplace"
+  [ "$MODE" = --check ] || claude plugin marketplace remove "$OLD" >&2 || say "run: claude plugin marketplace remove $OLD"
+fi
 [ "$MODE" = --uninstall ] || for o in $(jq -r '.orgs | to_entries[] | select(.value.git == "y") | .key' "$STATE"); do
   f=$(st ".orgs[\"$o\"].folder"); if valid "$f/.claude/org.yaml"; then first_commit "$o" "$f"; fi
 done

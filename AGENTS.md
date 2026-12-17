@@ -1,4 +1,4 @@
-# agents-dev-flow-kit
+# dev-flow-kit
 
 A generic Claude Code kit, shipped as a plugin marketplace: global instructions, the `dev-flow` and `dev-flow-client` plugins (stage skills, adapter skills, agents, the guard), templates, Herdr mods and `install.sh`, which sets up a machine and hands each org to the `onboard` skill. The kit holds no org data: each org's config lives in its own folder (G71).
 

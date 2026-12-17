@@ -1,7 +1,7 @@
 {
-  "name": "agents-dev-flow-kit",
+  "name": "dev-flow-kit",
   "owner": {
-    "name": "agents-dev-flow-kit"
+    "name": "dev-flow-kit"
   },
   "metadata": {
     "description": "A generic Claude Code kit: ticket stages, adapters, agents and the guard.",
