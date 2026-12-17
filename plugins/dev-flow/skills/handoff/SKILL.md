@@ -25,7 +25,7 @@ Follows the six parts of every stage. Use when the next owner takes over. In cli
 
 ## Gate
 
-- Every write to the client's tracker is ask. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the message and the evidence for the receiving team; its approval is the yes; where plan mode is refused, ask in the session. In Codex, ask in the session. Then apply `exit` from `org.yaml`.
+- Every write to the client's tracker is ask. Show it in the plan panel: EnterPlanMode, then ExitPlanMode with the message and the evidence for the receiving team; its approval is the yes; where plan mode is refused, ask in the session. Then apply `exit` from `org.yaml`.
 
 ## Where we are
 

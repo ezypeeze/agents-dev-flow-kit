@@ -5,7 +5,7 @@
 # or merge whose change still has a review comment.
 set -uo pipefail
 input=$(cat)
-cmd=$(jq -r '.tool_input.command // empty | if type == "array" then join(" ") else . end' <<<"$input") # Codex may send an array
+cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
 dir=$(jq -r '.cwd // empty' <<<"$input")
 [ -n "$cmd" ] || exit 0
 no() { echo "dev-flow guard: $*" >&2; exit 2; }
@@ -46,7 +46,7 @@ if [[ $cmd =~ git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit([[
   fi
 fi
 
-# Deny rules say this for Claude Code; Codex rules are prefixes and cannot (G104).
+# The deny rules say this too, but they miss a command such as `git -C <dir> push --force`.
 [[ $cmd =~ git[[:space:]].*--no-verify ]] && no "hooks are never skipped with --no-verify"
 if [[ $cmd =~ git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
   [[ $cmd =~ [[:space:]](--force|-f|--force-with-lease)([[:space:]=]|$) ]] && no "force-push is never allowed; push a new commit instead"

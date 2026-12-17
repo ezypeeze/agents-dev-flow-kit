@@ -18,14 +18,14 @@ const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").trim(
 function label(a, tab) {
   if (a.pane_name) return a.pane_name;
   if (tab?.named) return tab.name;
-  const live = a.app === "codex" ? clean(a.title).split(" | ")[0].trim() : clean(a.title); // Codex titles read `name | folder`
+  const live = clean(a.title);
   const path = /^[~/]/.test((a.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && !path && !live.includes("@") && live !== a.program?.name && live.toLowerCase() !== a.program?.key;
   return telling ? live : a.program?.name ?? a.tab_name;
 }
 
 // Agents whose `/rename <name>` names the session and shows in the terminal's title.
-const renames = new Set(["claude-code", "codex"]);
+const renames = new Set(["claude-code"]);
 
 // The icons a terminal can take for its task, kept on the terminal itself as a herdr-core label.
 const MOD = "dev-flow-orgs", LABEL = "dev-flow.icon";

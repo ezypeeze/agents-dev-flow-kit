@@ -5,10 +5,7 @@ set -uo pipefail
 src=$(cd "$(dirname "$0")/../.." && pwd)
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/kit" && (cd "$src" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$t/kit"
-export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none CODEX_HOME=$t/sandbox/.codex
-# A stand-in codex (G104) that records its calls; the user's own hook must survive the kit's.
-mkdir -p "$t/bin" "$CODEX_HOME" && export PATH=$t/bin:$PATH && echo '{"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' > "$CODEX_HOME/hooks.json"
-printf '#!/usr/bin/env bash\nc=$CODEX_HOME/config.toml; case "$*" in "plugin marketplace list --json") [ -f "$c" ] && echo "{\\"marketplaces\\":[{\\"name\\":\\"agents-dev-flow-kit\\",\\"root\\":\\"/m\\"}]}" ;;\n"plugin marketplace add"*) printf "[marketplaces.agents-dev-flow-kit]\\nsource = \"%%s\"\\nref = \"%%s\"\\n" "$4" "${6:-}" > "$c" ;; "plugin add"*) echo "[plugins.\\"dev-flow@agents-dev-flow-kit\\"]" >> "$c" ;; "plugin remove"*) rm -f "$c" ;; esac\n' > "$t/bin/codex" && chmod +x "$t/bin/codex"
+export HOME=$t/sandbox XDG_CONFIG_HOME=$t/sandbox/.config CLAUDE_CONFIG_DIR=$t/sandbox/.claude HERDR_APP_HOME=$t/none
 s=$CLAUDE_CONFIG_DIR/settings.json
 mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s" && echo '# mine' > "$CLAUDE_CONFIG_DIR/CLAUDE.md"
 fail() { echo "install test: $*"; exit 1; }
@@ -18,9 +15,6 @@ i || { cat "$t/out.log"; fail "the first run failed"; }
 [ "$(cat "$CLAUDE_CONFIG_DIR/CLAUDE.md")" = "# mine" ] || fail "the user's own global instructions were changed (G105)"
 jq -e '.enabledPlugins["dev-flow@agents-dev-flow-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
   fail "the user settings were not merged"
-[ ! -e "$CODEX_HOME/AGENTS.md" ] && [ -f "$CODEX_HOME/config.toml" ] && python3 -c 'import sys,tomllib; [tomllib.load(open(f,"rb"))["developer_instructions"] for f in sys.argv[1:]]' "$CODEX_HOME"/agents/*.toml &&
-  jq -e '(.hooks.PreToolUse | length == 2) and .hooks.Stop and (.hooks.SessionStart[0].hooks[0].command | test("session.sh"))' "$CODEX_HOME/hooks.json" >/dev/null &&
-  grep -qF 'prefix_rule(pattern=["git","push","--force"], decision="forbidden")' "$CODEX_HOME/rules/dev-flow.rules" || { cat "$t/out.log"; fail "Codex was not set up"; }
 { i && grep -q "Nothing to change" "$t/out.log"; } || { cat "$t/out.log"; fail "a second run changed something"; }
 i --check || { cat "$t/out.log"; fail "--check is not clean after a run"; }
 jq 'del(.permissions.deny[0])' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
@@ -35,8 +29,6 @@ sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", w
 { i && grep -q "solo: no MCP server.*: atlassian\." "$t/out.log" && grep -q "onboard org --reconfigure" "$t/out.log"; } || { cat "$t/out.log"; fail "the run with an org failed, or did not send its missing server to onboard (G110)"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
   { cat "$t/out.log"; fail "the org adapter's ask rule or the extra deny rule is missing"; }
-grep -qF 'prefix_rule(pattern=["forge","merge"], decision="prompt")' "$o/.codex/rules/dev-flow.rules" && ! grep -q forge "$CODEX_HOME/rules/dev-flow.rules" &&
-  grep -qxF 'project_root_markers = [".claude/org.yaml"]' "$CODEX_HOME/config.toml" && awk '/^\[/ { f = ($0 == "[tui]") } f && $0 == "terminal_title = [\"thread-title\"]" { e = 1 } END { exit !e }' "$CODEX_HOME/config.toml" || fail "the org's Codex rules are not in its folder (G106), or a Codex tab shows more than the session's name (G115)"
 jq -e --arg w "$o/w" '.env.DEVFLOW_WIKI == $w' "$o/.claude/settings.local.json" > /dev/null || fail "the org's own wiki is not in its settings (G99)"
 # The org's own repo (G79) and the kit's old name in its stages (G103): told, not touched, with no identity and no yes; then one commit.
 echo '{"mcpServers":{"atlassian":{"type":"http","url":"https://example.com"},"g":{"command":"g","env":{"A":"${T_UNSET}","B":"${T_SET}","C":"${T_DEF:-d}"}}}}' > "$o/.mcp.json"; export T_SET=hush; y=$o/.claude/org.yaml; sj '.orgs.solo.git = "y"'; sed 's/dev-flow:define/dev-kit:define/' "$y" > "$t/y" && cp "$t/y" "$y"; export GIT_CONFIG_NOSYSTEM=1; go() { git -C "$o" "$@"; }
@@ -67,8 +59,6 @@ mv "$o.gone" "$o"; sj 'del(.orgs.solo)'; i || { cat "$t/out.log"; fail "the run 
 i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 [ "$(cat "$CLAUDE_CONFIG_DIR/CLAUDE.md")" = "# mine" ] || fail "--uninstall changed the user's global instructions"
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
-jq -e '. == {"hooks":{"Stop":[{"hooks":[]}],"PreToolUse":[{"matcher":"x"}]}}' "$CODEX_HOME/hooks.json" > /dev/null && [ ! -e "$CODEX_HOME/config.toml" ] &&
-  [ ! -e "$CODEX_HOME/rules/dev-flow.rules" ] || fail "--uninstall did not undo Codex"
 # The README's one command, run inside a clone with no DEVFLOW_REF (G107): it takes the published kit, on the branch the state
 # remembers, though this stand-in claude, like the real one, refuses a source its settings do not name.
 mkdir -p "$t/b2" "${st%/*}" "$CLAUDE_CONFIG_DIR/plugins" "$t/pub" && echo 'echo "published $*"' > "$t/pub/install.sh"; m='.extraKnownMarketplaces["agents-dev-flow-kit"]'
