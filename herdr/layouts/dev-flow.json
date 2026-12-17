@@ -17,11 +17,8 @@
             "gap": 1, "background": "background", "border": { "width": 1, "color": "background" },
             "focus": { "width": 1, "color": "accent" }, "focus_lone": false, "veil": 0.15, "lone": true,
             "header": { "content": { "mod": "sheet-pane" }, "program_background": true, "height": 32 } } } },
-          { "id": "panel", "type": "column", "hidden": true, "size": { "px": 368 }, "min": 280, "max": 900, "padding": [1, 0], "children": [
-            { "id": "panel-body", "type": "stack", "active": "files", "children": [
-              { "id": "files", "type": "block", "content": { "mod": "files", "props": { "bare": true } } },
-              { "id": "changes", "type": "block", "content": { "mod": "changes", "props": { "bare": true } } }
-            ] }
+          { "id": "now", "type": "column", "size": { "px": 368 }, "min": 280, "max": 900, "padding": [1, 0], "children": [
+            { "id": "now-body", "type": "block", "content": { "mod": "dev-flow-now" } }
           ] }
         ] },
         { "id": "sheet-right-margin", "type": "row", "size": { "px": 8 }, "children": [] }

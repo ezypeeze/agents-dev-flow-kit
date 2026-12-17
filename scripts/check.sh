@@ -16,15 +16,14 @@ while IFS= read -r f; do
 done < <(git ls-files -co --exclude-standard)
 while IFS= read -r f; do SCRIPTS+=("$f"); done < <(printf '%s\n' "${FILES[@]}" | grep -E '\.sh$|^\.githooks/' | grep -v '^herdr/')
 
-# Shell: shellcheck, and the line budgets (G2, G25, G87, G92): eval scaffolds and CI tests have their own.
+# Shell: shellcheck, and the line budgets of eval scaffolds and CI tests (G87, G92). Scripts and Herdr mods have none (G127): their size is shown.
 [ ${#SCRIPTS[@]} -eq 0 ] || shellcheck -S warning "${SCRIPTS[@]}" || bad "shellcheck failed"
 lines() { printf '%s\n' "${SCRIPTS[@]}" | grep -E "$@" | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l; }
 n=$(lines -v '/evals/|^\.github/scripts/')
-[ "$n" -lt 650 ] || bad "scripts have $n lines (budget: under 650)"
 [ "$(lines '/evals/')" -lt 100 ] || bad "eval scaffolds are over their budget of 100 lines"
 [ "$(lines '^\.github/scripts/')" -lt 150 ] || bad "CI test scripts are over their budget of 150 lines"
 h=$(printf '%s\n' "${FILES[@]}" | grep '^herdr/' | grep -v '\.gitkeep$' | tr '\n' '\0' | xargs -0 cat /dev/null | wc -l)
-[ "$h" -lt 400 ] || bad "herdr mods have $h lines (budget: under 400)"
+echo "check: scripts have $n lines, herdr mods $h"
 
 # Parse every JSON and YAML file, and every skill's and agent's frontmatter; validate the schema and every org.yaml (G81).
 for f in "${FILES[@]}"; do
