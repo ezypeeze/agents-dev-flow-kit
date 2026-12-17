@@ -11,6 +11,7 @@ Follows the six parts of every stage. The user reviews before anything is commit
 ## Entry
 
 - `dev-flow:tracker` `read` and the build's "where we are" note. Resolve each repo through `dev-flow:git-host`. For a fresh review start from the uncommitted change. On resume, match existing commits and requests to the reviewed diff and continue at the first missing proof.
+- Check build's exit proof first: when a criterion due at build has no passing evidence, or step 4 of build (`/simplify`, `/code-review`) did not run, go back to build and say why. A yes given before the diff was put to the user is not the diff read.
 - For a new or changed diff, ask the user to read the working-tree diff against the base in the editor and leave comments that start with `DF:` after the language's comment token. Wait for "done".
 - When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
@@ -29,7 +30,7 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Gate
 
-- `merge` is always ask. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the PR, its criteria with their proofs, and the checks; its approval is the yes. In Codex, ask in the session. Then apply `exit` from `org.yaml`.
+- `merge` is always ask. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the PR, its criteria with their proofs, and the checks; its approval is the yes; where plan mode is refused, ask in the session. In Codex, ask in the session. Then apply `exit` from `org.yaml`.
 
 ## Where we are
 

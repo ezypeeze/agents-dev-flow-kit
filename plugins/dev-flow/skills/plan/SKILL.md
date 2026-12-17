@@ -11,7 +11,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Entry
 
-- In Claude Code, enter plan mode with EnterPlanMode first, unless the session is already in it: it keeps the stage read-only, and ExitPlanMode, the gate below, shows the plan in a panel the user can comment on (G122). In Codex, present the plan in the session.
+- In Claude Code, enter plan mode with EnterPlanMode first, unless the session is already in it: it keeps the stage read-only, and ExitPlanMode, the gate below, shows the plan in a panel the user can comment on (G122). Where plan mode is refused (some Claude Code surfaces open plans in a sidebar without it), write the plan to the ticket's folder as `plan.md` first, present that file as the surface says, and stay read-only by yourself; its approval is the gate. In Codex, present the plan in the session.
 - `dev-flow:tracker` `read`: the ticket needs C1..Cn. If it has none, stop and propose `/dev-flow:define`.
 - Read the ticket's folder (`dev-flow:tracker`): its mocks, and a `plan.md` an earlier session left, which this one revises rather than replaces.
 - Read each repo's `AGENTS.md` and `docs/references/` (how to run, test and prove), its spec when it keeps one (`docs/functional/`, `docs/technical/`), then the files the change touches.

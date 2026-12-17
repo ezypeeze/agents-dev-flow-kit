@@ -65,6 +65,7 @@ When `client: true` the tracker belongs to the client (G42):
 What made a stage slow or unprovable, said once so the flow gets better in any org (B18). Only from evidence in this ticket: a command that failed for a reason outside the change, a step left unproven, a workaround. Never a guess, never style.
 
 - One line: `- [proposed] Friction: <what blocked> — <the smallest fix> — <what it unblocks> (<ticket>, <date>)`.
+- Each stage's closing note ends with `Friction: <the idea added, or none>`, so a stage that skipped this shows it. A failed command, a wait or a workaround in the stage is evidence enough; "none" means none of those happened.
 - Where: `ideas` from `org.yaml` (a list or board in an own org, through `create`); in client mode, or with no `ideas`, the local file `<org folder>/.claude/ideas.md`. A client's ideas are proposals the user takes to the team, never our PRs.
 - Before adding, read the list: skip what is already there; never repeat a `[declined]` one unless its cause changed, and then say what changed. The user changes the state (`[accepted]`, `[declined]`); nothing reminds them.
 
