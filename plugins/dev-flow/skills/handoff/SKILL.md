@@ -25,10 +25,11 @@ Follows the six parts of every stage. Use when the next owner takes over. In cli
 
 ## Gate
 
-- Every write to the client's tracker is ask. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the message and the evidence for the receiving team; its approval is the yes. In Codex, ask in the session. Then apply `exit` from `org.yaml`.
+- Every write to the client's tracker is ask. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the message and the evidence for the receiving team; its approval is the yes; where plan mode is refused, ask in the session. In Codex, ask in the session. Then apply `exit` from `org.yaml`.
 
 ## Where we are
 
+- First, list what the user corrected or the agent had to work out during the ticket (a naming or delivery convention, a proof harness the repo does not document) and propose each with skill `save-lesson` (the org's or the repo's `AGENTS.md`, or the repo's how-to-prove reference; local-only in a client org), so the next ticket does not learn it again.
 - The ticket note (local in client mode): what was handed over and when. Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
 
 ## Next

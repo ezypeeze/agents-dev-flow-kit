@@ -29,6 +29,7 @@ Follows the six parts of every stage.
 
 ## Where we are
 
+- First, list what the user corrected or the agent had to work out during the ticket (a naming or delivery convention, a proof harness the repo does not document) and propose each with skill `save-lesson` (the org's or the repo's `AGENTS.md`, or the repo's how-to-prove reference; local-only in a client org), so the next ticket does not learn it again.
 - `dev-flow:tracker` `move` to the done status and `comment` a closing note: each repo's actual outcome (integrated, handed off or deployed) and where the learnings went. Tell the user once how many friction ideas this ticket added and where; no question, no reminder.
 
 ## Next
