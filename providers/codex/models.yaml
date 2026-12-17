@@ -1,0 +1,4 @@
+# The Codex model for each level an agent's `model` names (G126, G130): install.sh writes it into ~/.codex/agents.
+# When OpenAI renames its models, change only this file and run install.sh again.
+levels: { haiku: light, sonnet: standard, opus: strong }
+models: { light: gpt-6-luna, standard: gpt-6.2-sol, strong: gpt-6.3-astra }
