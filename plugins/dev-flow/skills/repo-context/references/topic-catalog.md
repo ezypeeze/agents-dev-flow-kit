@@ -12,7 +12,7 @@ Slugs are a shared vocabulary: reuse these instead of inventing a synonym, so an
 **Always earned.** Other skills and agents read it to prove a change works in this repo: the builder before it reports, the verifier for each criterion, the onboard skill's repo scope.
 **Contents**
 - Lint and format: the exact command, whether it fixes or only checks, and whether CI enforces it.
-- Type check or build: the command and what a clean result looks like.
+- Type check or build: the command and what a clean result looks like, and the gitignored files it needs that a fresh worktree lacks (by path, never their contents), so the build stage copies them.
 - Tests: the fast loop and the full suite, how to run one test, and what each suite needs running (containers, an emulator, seeded data).
 - Run it locally: the command, the port or device, what must be running first, and how to sign in with dev credentials (by name, never the values).
 - A smoke check that shows a change working: a URL with the expected status or text, a CLI call with its expected output, or a screen to open and what it shows.
