@@ -2,6 +2,7 @@
 name: plan
 description: Use when a defined ticket needs a plan before any code, or the user asks to plan a ticket, how it will be done, or to see the steps before building (in any language).
 argument-hint: "<ticket>"
+effort: xhigh
 ---
 
 # Plan

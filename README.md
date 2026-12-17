@@ -55,6 +55,8 @@ Releases follow [semver](https://semver.org) and are listed in [CHANGELOG.md](CH
 
 Start a session in an org folder and name a stage: `/dev-flow:define DOM-12`, `/dev-flow:build DOM-12`, and so on. Each stage ends by proposing the next one. `/dev-flow:wide-build` runs a ticket that spans several repos as a workflow. It costs more tokens, so only you start it.
 
+The plan stage runs at `xhigh` effort. In Claude Code, set `"model": "opusplan"` in `~/.claude/settings.json` so the plan runs on Opus and the other stages on Sonnet: the plan stage enters plan mode, and `opusplan` switches model there. It does not switch in `claude -p`, where there is no plan mode.
+
 ## Wiki and notes
 
 Agents search two folders of markdown before they plan or decide, and save there what is worth reusing (skill `wiki`). Both are optional; the installer asks for them.
