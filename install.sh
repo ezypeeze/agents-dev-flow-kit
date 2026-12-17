@@ -53,9 +53,9 @@ if [ ! -f "$SCHEMA" ]; then
     [ "$MODE" = --check ] || { jq -r --arg n "@$NAME" '.plugins | to_entries[] | select(.key | endswith($n)) | .key as $k | .value[] | [$k, .scope, (.projectPath // "."), .gitCommitSha] | @tsv' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-$CONF/plugins}/installed_plugins.json" 2>/dev/null || true; } | while IFS=$'\t' read -r p s d c; do [ "$c" = "$(git -C "$r" rev-parse HEAD)" ] || (cd "$d" && claude plugin uninstall -s "$s" "$p" && claude plugin install -s "$s" "$p") </dev/null >&2 || echo "run: claude plugin uninstall -s $s $p, then install it again" >&2; done # same version, another commit: Claude Code keeps its copy (G119)
   elif command -v codex >/dev/null; then
     cxadd() { codex plugin marketplace add "$REPO" ${ref:+--ref "$ref"} >&2; }
-    cxadd || { [ -n "$(cxclone)" ] && codex plugin marketplace remove "$NAME" >&2 && cxadd; } || die "could not add the marketplace" # another branch: remove first
-    codex plugin marketplace upgrade "$NAME" >&2 || true; r=$(cxclone) # an add on disk already fetches nothing (G119)
+    cxadd || { [ -n "$(cxclone)" ] && codex plugin marketplace remove "$NAME" >&2 && cxadd; } || die "could not add the marketplace"; r=$(cxclone) # another branch: remove first
   else die "install Claude Code (https://code.claude.com/docs) or Codex first"; fi
+  [ -z "$(command -v codex)" ] || [ -z "$(cxclone)" ] || codex plugin marketplace upgrade "$NAME" >&2 || true # also with Claude Code: an add fetches nothing, and the upgrade moves the installed plugin too (G119)
   exec bash "$r/install.sh" "$@"
 fi
 mkdir -p "$SDIR"
