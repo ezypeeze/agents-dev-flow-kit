@@ -13,6 +13,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 - In Claude Code, enter plan mode with EnterPlanMode first, unless the session is already in it: it keeps the stage read-only, and ExitPlanMode, the gate below, shows the plan in a panel the user can comment on (G122). In Codex, present the plan in the session.
 - `dev-flow:tracker` `read`: the ticket needs C1..Cn. If it has none, stop and propose `/dev-flow:define`.
+- Read the ticket's folder (`dev-flow:tracker`): its mocks, and a `plan.md` an earlier session left, which this one revises rather than replaces.
 - Read each repo's `AGENTS.md` and `docs/references/` (how to run, test and prove), its spec when it keeps one (`docs/functional/`, `docs/technical/`), then the files the change touches.
 - Check every fact the user's request or the ticket states (a function that exists, a field an API returns) against those files before planning on it. A false one goes first in what you present, with the file that proves it.
 - A solution the user prescribes is one option, judged like any other: when it is worse or wrong (a bug, a security hole, more code for the same result), plan the better one and say why, with the user's as the alternative; follow the user's only when they still choose it after seeing why.
@@ -37,7 +38,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Where we are
 
-- `dev-flow:tracker` `comment`: the plan in short (slices, proofs, decisions). Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
+- Write the approved plan, whole and as approved, to the ticket's folder as `plan.md` (`dev-flow:tracker`): build reads it there, so it can start in a fresh session. Then `dev-flow:tracker` `comment`: the plan in short (slices, proofs, decisions). Then "what we learned and where it goes", and one friction idea for anything outside the change that blocked or slowed this stage (`dev-flow:tracker`, Friction ideas).
 
 ## Next
 
