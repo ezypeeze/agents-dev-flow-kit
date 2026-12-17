@@ -56,7 +56,7 @@ export default class Orgs extends View {
 
   async load(file) {
     try {
-      const orgs = JSON.parse((await readTextFile(file)) ?? "{}").orgs ?? {};
+      const state = JSON.parse((await readTextFile(file)) ?? "{}"), orgs = state.orgs ?? {}; this.free = state.free || null;
       this.orgs = Object.entries(orgs).map(([name, o]) => ({ name, folder: o.folder, worktrees: o.worktrees, roots: [o.folder, o.worktrees].filter(Boolean) }));
     } catch { /* install.sh is writing it: keep the last good list */ }
   }
@@ -127,7 +127,6 @@ export default class Orgs extends View {
     const others = list.filter((x) => x.org !== cur).sort((x, y) => urgency(y.a.status) - urgency(x.a.status));
     setAgentOrder([...groups.flatMap((g) => g.members), ...others].map((x) => x.a.address));
     const loose = sp.filter((s) => !spaceOrg.get(s.id));
-
     const mark = (status) => status === "working"
       ? svg("mods/workspace-chrome/spinner.svg").size(11).flex_none().text_color(t.working).spin(900)
       : div().size(7).flex_none().rounded(4).when(status === "blocked" || status === "done", (el) => el.bg(t[status]));
@@ -174,9 +173,10 @@ export default class Orgs extends View {
     const board = panes().find((p) => p.mod === MOD && shown?.tabs.some((x) => x.id === p.tab));
     const cockpitRow = () => row("cockpit", Boolean(board && tabs.get(board.tab)?.active), () => run(...(board ? ["tab.select", { id: board.tab }] : ["tab.new", { space: shown.id, name: "Cockpit", mod: MOD, props: { cockpit: cur } }])))
       .mt(8).child(svg(iconPath("monitor")).size(14).flex_none().text_color(t.foreground)).child(text("Cockpit"));
-    if (this.orgs.length && loose.length) {
-      orgRows.push(row("org-none", cur === null, () => run("space.select", { id: loose[0].id }))
-        .child(text("Other spaces", t.muted)).child(mark(top(list.filter((x) => !x.org).map((x) => x.a.status)))));
+    if (this.orgs.length) { // the free zone, tied to no org: opens its space, or makes one in the free folder
+      const free = loose.find((s) => s.folder === this.free) ?? loose[0];
+      orgRows.push(row("org-none", cur === null, () => run(...(free ? ["space.select", { id: free.id }] : ["space.new", { name: "Free", ...(this.free && { folder: this.free }) }])))
+        .child(text("Free", loose.length ? t.foreground : t.muted)).child(mark(top(list.filter((x) => !x.org).map((x) => x.a.status)))));
     }
 
     // A space called after its org adds nothing under the org's heading: its rows come first, without one of its own.
@@ -187,7 +187,7 @@ export default class Orgs extends View {
     return v_flex().id("dev-flow-orgs").size_full().px(6).pb(6).gap(1).text_size(13).overflow_y_scrollbar()
       .when(Boolean(cur), (el) => el.child(cockpitRow()))
       .when(orgRows.length > 0, (el) => el.child(heading("Orgs")).children(orgRows))
-      .child(heading(cur ?? (this.orgs.length ? "Other spaces" : "Spaces")))
+      .child(heading(cur ?? (this.orgs.length ? "Free" : "Spaces")))
       .children(plain.flatMap(inSpace))
       .children(groups.filter((g) => !plain.includes(g)).flatMap((g) => [
         renamable(row(`space-${g.s.id}`, g.s.active, () => run("space.select", { id: g.s.id })), "space.rename", { id: g.s.id })
