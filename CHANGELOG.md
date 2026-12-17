@@ -2,6 +2,13 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.5](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.4...v1.0.0-beta.5) (2026-12-17)
+
+
+### Fixes
+
+* **dev-flow:** let the guard pass commands that only name a secret file ([#82](https://github.com/ezypeeze/agents-dev-flow-kit/issues/82)) ([6ca365d](https://github.com/ezypeeze/agents-dev-flow-kit/commit/6ca365d89ea5d2388b9edc17f32210456e3f771b))
+
 ## [1.0.0-beta.4](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.3...v1.0.0-beta.4) (2026-12-17)
 
 
