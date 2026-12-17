@@ -1,4 +1,7 @@
-# Tools are relative to the MCP server; install.sh prefixes mcp__<server>__ (G73).
+# Tools are relative to the MCP server; install.sh prefixes mcp__<server>__ (G73). Names checked against the live server
+# on 2026-12-17: executeWrite and executeDestructive run what has no tool of its own (attachments, links). The last two
+# names are an older server's.
 requires: { mcp: atlassian }
 actions:
-  tracker_write: [addCommentToJiraIssue, transitionJiraIssue, editJiraIssue, createJiraIssue, addWorklogToJiraIssue]
+  tracker_write: [addOrEditJiraIssueComment, transitionJiraIssue, editJiraIssue, createJiraIssue, addOrEditJiraIssueWorklog,
+    executeWrite, executeDestructive, addCommentToJiraIssue, addWorklogToJiraIssue]

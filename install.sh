@@ -143,6 +143,9 @@ stages() { # org, org.yaml: stages that name this kit's old name (G103) change a
     if [ "$MODE" = --check ]; then CHANGES=$((CHANGES + 1)); elif [ "$(prompt "Change them in $y? (y/n)" n)" = y ]; then echo "$new" > "$y"; fi
   fi
   for n in $(yq '.stages[].skill | select(test("^dev-flow(-client)?:"))' "$y"); do [ -f "$KIT/plugins/${n%%:*}/skills/${n#*:}/SKILL.md" ] || say "$1: a stage names $n, which this kit does not have"; done
+  # A remote tracker's stages with no status (onboard leaves it out while the server is not connected): a move cannot reach it.
+  n=$(yq '[.stages[] | select(.status == null) | .id] | join(" ")' "$y"); [ -z "$n" ] || [[ $(yq '.tracker.adapter // "local"' "$y") =~ ^(local|auto)$ ]] ||
+    say "$1: the stages $n have no tracker status, so moving a ticket cannot reach its tracker: once its server is connected, run install.sh and pick reconfigure"
 }
 no_server() { # org folder: the MCP servers its tracker, health and knowledge sources need that its files do not set up (G110)
   local y=$1/.claude/org.yaml k a s
