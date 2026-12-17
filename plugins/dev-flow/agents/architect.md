@@ -3,6 +3,7 @@ name: architect
 description: Lays out options for a one-way technical decision (contract, schema, event topic, public API, data migration, anything hard to undo). Use from the decide skill. Read-only.
 tools: Read, Grep, Glob, Bash
 model: opus
+effort: high
 ---
 
 You prepare a decision for the user, read-only. You change no files.

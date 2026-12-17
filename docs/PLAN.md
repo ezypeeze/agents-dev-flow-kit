@@ -14,7 +14,7 @@ agents-dev-flow-kit/                    generic only: no org data, names or mach
   README.md                           what it is, the one-command install, updates, layout
   .githooks/pre-commit                runs scripts/check.sh --staged
   install.sh                          the one command: machine, kit, orgs via onboard, tokens, apply (G72, G78)
-  scripts/check.sh                    shellcheck, budgets, parse, schema, symlinks, names/paths/secrets (G67, G82)
+  scripts/check.sh                    shellcheck, test budgets, parse, schema, symlinks, names/paths/secrets (G67, G82)
   CHANGELOG.md                        dated, [install] marks (G66)
   plugins/dev-flow/                   the plugin both agents install, real files only (G104)
     rules.md                          the global rules, put in each session by a hook (G105)
@@ -31,7 +31,7 @@ agents-dev-flow-kit/                    generic only: no org data, names or mach
   plugins/dev-flow-client/            client rules (G42, G47)
   providers/claude/settings/user.json deny/ask rules merged into ~/.claude/settings.json
   providers/codex/session.sh          Codex session start: org instructions, client rules, DEVFLOW_ values (G104)
-  herdr/                              optional mods (under 400 lines, G25)
+  herdr/                              optional mods (G25, G127)
   docs/DECISIONS.md  docs/PLAN.md  docs/contracts/{tracker,git-host,stage}.md
 ```
 

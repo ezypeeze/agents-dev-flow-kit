@@ -31,6 +31,16 @@ After every `read` and `move`, in every org, keep `<org folder>/.tickets/<KEY>.m
 - `status` is the `status` of the ticket's stage in `org.yaml`, or the stage's `id` when it has none. When the tracker's status maps to no stage, keep the file's value; in a new file use the stage being run, else leave it out. It follows the work's stage even when the client's tracker is not moved.
 - In an own org with a remote tracker it is a cache: nothing else goes in it, and the tracker wins when they differ. It is a local file, so no `tracker_write` gate applies.
 
+## The ticket's folder
+
+`<org folder>/.tickets/<KEY>/`, beside the local ticket file and, like it, kept out of git by the org's `.gitignore`, holds what a stage leaves for the next one, so any stage can start in a fresh session (after `/clear`, or in another agent) from the ticket key alone (G129):
+
+- `plan.md`: the approved plan, whole, written by `plan`.
+- `mocks/`: define's mocks of the screens the ticket changes, one HTML file per state.
+- `proofs/`: the criteria's evidence files (a command's output, a screenshot), named `<criterion id>-<what>.<ext>`.
+
+It holds no secret, token or personal data (`<REDACTED>`, as in any ticket text). `tidy` removes worktrees, never this folder.
+
 ## Stage start
 
 A stage that starts on a ticket moves it to that stage (G114), so the board shows where the work is: once the stage's entry checks pass, `move` the ticket to the stage's id when it stands in an earlier stage, in the `ideas` list or in a status that maps to no stage. Never move it back from a later stage, and never at the start of the last stage (it moves when it closes). In client mode only the local ticket file's `status` changes. The `tracker_write` gate applies as to any `move`.

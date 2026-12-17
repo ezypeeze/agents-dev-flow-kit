@@ -419,7 +419,9 @@ esac
 
 if [ "$MODE" != --uninstall ]; then
   orgs
-  [ ! -d "$HERDR" ] || { answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y; answer '["free"]' "Herdr's free zone (work tied to no org) opens in which folder? (empty: Herdr's default)" ""; }
+  [ ! -d "$HERDR" ] || { answer '["herdr"]' "Install the kit's Herdr layout (orgs sidebar)? (y/n)" y; answer '["free"]' "Herdr's free zone (work tied to no org) opens in which folder? (empty: Herdr's default)" ""
+  ed=$(for e in "${VISUAL:-}" "${EDITOR:-}" code cursor zed subl idea; do [ -n "$e" ] && command -v "${e%% *}" >/dev/null && echo "${e%% *}"; done | awk '!s[$0]++' | paste -sd, -)
+  answer '["editor"]' "Herdr's Now panel opens a ticket's review in which editor command? (found: ${ed:-none}; empty: the system's default)" "${ed%%,*}"; }
   ! command -v codex >/dev/null || answer '["codex"]' "Set up Codex too (the plugin, agents, guard, session hook and command rules)? (y/n)" y
   if [ ! -f "$SDIR/local.md" ]; then
     if [ "$MODE" = --check ]; then say "would create $SDIR/local.md"; CHANGES=$((CHANGES + 1))

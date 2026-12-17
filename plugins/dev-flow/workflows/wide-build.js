@@ -97,7 +97,7 @@ const slices = await pipeline(
 phase('Verify')
 const where = args.slices.map(s => `- ${s.repo}: ${s.worktree} (diff: ${diffOf(s)})`).join('\n')
 const verdict = await agent(
-  `Ticket ${args.ticket}. Prove each criterion; work only in these worktrees:\n${where}\n\nCriteria:\n${args.criteria.map(c => `- ${c.id} ${c.text} Proof: ${c.proof}`).join('\n')}`,
+  `Ticket ${args.ticket}. Prove each criterion; work only in these worktrees:\n${where}\n\nCriteria:\n${args.criteria.map(c => `- ${c.id} ${c.text} Proof: ${c.proof}`).join('\n')}${args.proofs ? `\n\nWrite the evidence files in ${args.proofs}.` : ''}`,
   { label: 'verify', phase: 'Verify', schema: VERDICTS, agentType: 'dev-flow:verifier' },
 )
 
