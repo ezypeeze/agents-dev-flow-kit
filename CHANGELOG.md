@@ -2,6 +2,13 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.6](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.5...v1.0.0-beta.6) (2026-12-17)
+
+
+### Features
+
+* **install:** add a free zone to the Herdr sidebar ([#86](https://github.com/ezypeeze/agents-dev-flow-kit/issues/86)) ([5c07823](https://github.com/ezypeeze/agents-dev-flow-kit/commit/5c078232ffeb5728705d87399a44be311d5fd71f))
+
 ## [1.0.0-beta.5](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.4...v1.0.0-beta.5) (2026-12-17)
 
 
