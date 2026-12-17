@@ -23,7 +23,7 @@ agents-dev-flow-kit/                    generic only: no org data, names or mach
     skills/onboard/                   org, project, repo scopes (G70, G77)
     skills/<other>/                   brainstorm, debug, tidy, comments, decide, dependencies, design-fixes,
                                       security-rules, save-lesson, repo-context
-    agents/*.md                       verifier, architect, builder (G30, G60)
+    agents/*.md                       verifier, architect, builder, planner (G30, G60, G130)
     schema/org.schema.json            strict, schema: 1, x- extras (G81)
     templates/org/ templates/project/ what onboard starts from: AGENTS.md, org.yaml, .gitignore (G79)
     templates/local.md                ~/.config/agents-dev-flow-kit/local.md on first run (G48)
@@ -31,6 +31,7 @@ agents-dev-flow-kit/                    generic only: no org data, names or mach
   plugins/dev-flow-client/            client rules (G42, G47)
   providers/claude/settings/user.json deny/ask rules merged into ~/.claude/settings.json
   providers/codex/session.sh          Codex session start: org instructions, client rules, DEVFLOW_ values (G104)
+  providers/codex/models.yaml         the Codex model of each level an agent names (G130)
   herdr/                              optional mods (G25, G127)
   docs/DECISIONS.md  docs/PLAN.md  docs/contracts/{tracker,git-host,stage}.md
 ```

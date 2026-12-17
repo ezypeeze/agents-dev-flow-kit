@@ -250,11 +250,14 @@ cxrules() { # "forbidden|prompt <rule>" lines as Codex prefix rules (G106): a de
     while read -r a d; do jq -rn --arg a "$a" --arg d "$d" '"prefix_rule(pattern=\($d | split(" ") | tojson), decision=\"\($a)\")"'; done
 }
 codex_items() { # Codex (G104): the same plugin, and what a Codex plugin cannot carry, where Codex reads it.
-  local a d r
+  local a d r m
   item --arg k cx --arg src "$(get "$SRC" '.source.repo // .source.path')" --arg ref "$(get "$SRC" '.source.ref // ""')"
+  m=$(yq -o=json -I0 . "$1/providers/codex/models.yaml") # an agent's model goes by level to Codex's own model (G130)
   for a in "$1"/plugins/dev-flow/agents/*.md; do
-    F "$CODEX/agents/$(basename "$a" .md).toml" "$(yq --front-matter=extract -o=json . "$a" | jq -r --arg b "$(awk 'f >= 2; /^---$/ { f++ }' "$a")" \
-      '"name = \(.name | tojson)\ndescription = \(.description | tojson)\ndeveloper_instructions = \($b | tojson)"')"; done
+    F "$CODEX/agents/$(basename "$a" .md).toml" "$(yq --front-matter=extract -o=json . "$a" | jq -r --arg b "$(awk 'f >= 2; /^---$/ { f++ }' "$a")" --argjson m "$m" \
+      '($m.models[$m.levels[.model // ""] // ""]) as $x | "name = \(.name | tojson)\ndescription = \(.description | tojson)\n"
+        + (if $x then "model = \($x | tojson)\n" else "" end) + (if .effort then "model_reasoning_effort = \(.effort | tojson)\n" else "" end)
+        + "developer_instructions = \($b | tojson)"')"; done
   for d in "PreToolUse:Bash|shell|exec_command:$1/plugins/dev-flow/hooks/guard.sh" "SessionStart::$1/providers/codex/session.sh"; do
     J "$CODEX/hooks.json" "[\"hooks\",\"${d%%:*}\"]" "$(jq -nc --arg m "$(cut -d: -f2 <<< "$d")" --arg c "\"${d#*:*:}\"" '{matcher: $m, hooks: [{type: "command", command: $c, timeout: 30}]}')"; done
   T "$CODEX/config.toml" 'project_root_markers = [".claude/org.yaml"]' # an org folder is the project root: its AGENTS.md, .codex/ and rules apply (G106)
