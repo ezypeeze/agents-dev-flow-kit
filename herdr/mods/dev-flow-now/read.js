@@ -17,12 +17,25 @@ for p in "$2" $(pgrep -P "$2" 2>/dev/null); do
 done
 exit 0`;
 
+// A Codex subagent's rollout, from its first line and its last items: its path, whether it ended, and what it did last.
+const KID = `def short: tostring | gsub("[[:space:]]+"; " ") | .[0:160];
+[inputs | fromjson?] | {path: (.[0].payload.source.subagent.thread_spawn.agent_path? // null),
+  done: (map(select(.payload.type? == "task_complete")) | length > 0),
+  lines: (map(select(.payload.type? == "item_completed") | .payload.item | if .type == "AgentMessage" then (.content | map(.text? // "") | join(" "))
+    elif .type == "CommandExecution" then ("$ " + (.command | last)) else empty end | short) | .[-3:])}`;
+
 // One JSON summary of a session file, or {"same":true} when its size has not changed. $1 file, $2 size seen last,
 // $3 claude|codex, $4 the jq program. For Claude Code: the calls, background jobs, their ends, the session's name and
 // PR links, then its last answer and last text (a grep can also catch an older answer that quotes a word above, so
 // answers are ordered by time); the ids of finished calls go in as $done.
+// For Codex: the rollout's end, and each subagent's own rollout (its first line names the parent's thread) as $kids.
+// ponytail: a subagent started on a later day than its parent sits in another folder and is not seen.
 export const SUM = `s=$(wc -c < "$1" | tr -d ' '); [ "$s" != "$2" ] || { echo '{"same":true}'; exit 0; }
-if [ "$3" = codex ]; then tail -c ${TAIL} "$1" | jq -nRc --argjson size "$s" --arg done "" "$4"; exit; fi
+if [ "$3" = codex ]; then k='[]'
+  if grep -qF '"name":"spawn_agent"' "$1"; then id=$(basename "$1" .jsonl | grep -oE '[0-9a-f-]{36}$')
+    k=$(for f in "\${1%/*}"/rollout-*.jsonl; do [[ "$f" > "$1" ]] && head -n1 "$f" | grep -qF "\\"parent_thread_id\\":\\"$id\\"" || continue
+      { head -n1 "$f"; grep -F -e '"type":"task_complete"' -e '"type":"item_completed"' "$f" | tail -n 6; } | jq -nRc '${KID}'; done | jq -sc .); fi
+  tail -c ${TAIL} "$1" | jq -nRc --argjson size "$s" --arg done "" --argjson kids "$k" "$4"; exit; fi
 { grep -F -e '"type":"call-started"' -e '"type":"custom-title"' -e '"type":"pr-link"' -e backgroundTaskId -e '"isAsync":true' -e '<task-id>' "$1" | grep -v '^{"type":"api-request'
   grep -F '"type":"assistant"' "$1" | tail -1; grep -F '"type":"assistant"' "$1" | grep -F '"type":"text"' | tail -1; } |
   jq -nRc --argjson size "$s" --arg done "$(grep -o '"tool_use_id":"[^"]*"' "$1" | sort -u)" "$4"`;
@@ -58,22 +71,42 @@ export const CLAUDE = `${SHORT}
    bg: ($bg | unique_by(.id) | sort_by(.ts) | .[-6:] | map(.id as $i | . + {status: (($ends | map(select(.id == $i)) | last | .status) // "running")}))}`;
 
 // Codex 0.178 records a shell command as a custom tool call, "exec", whose input is a script calling
-// tools.exec_command({cmd:"…"}) or another tool (tools.<name>); other tools are function calls.
+// tools.exec_command({cmd:"…"}) or another tool (tools.<name>); other tools are function calls. A command still running
+// when its call returns gets a session_id, which is its pid: the agent's write_stdin polls on it carry its output, and an
+// item_completed with that process_id ends it. A PR is the last GitHub pull URL a `gh pr` command printed.
+// ponytail: output is seen only as the agent polls; a PR on another git host is not seen.
 export const CODEX = `${SHORT}
 [inputs | fromjson?] as $e
 | ($e | map(select(.type == "turn_context")) | last | .payload) as $tc
 | ($e | map(select(.payload.type? == "function_call_output" or .payload.type? == "custom_tool_call_output") | .payload.call_id)) as $done
 | ($e | map(select(.payload.type? == "function_call" or .payload.type? == "custom_tool_call") | .payload as $p | {ts: .timestamp, id: $p.call_id, name: $p.name,
-    text: (if $p.type == "custom_tool_call" then ($p.input | tostring | if test("cmd:") then ((split("cmd:\\"")[1]? // .) | split("\\"}")[0]) else ((capture("tools[.](?<t>[A-Za-z0-9_]+)").t)? // .) end)
+    text: (if $p.type == "custom_tool_call" then ($p.input | tostring | if test("cmd:") then ((split("cmd:\\"")[1]? // .) | split("\\"}")[0] | split("\\",")[0]) else ((capture("tools[.](?<t>[A-Za-z0-9_]+)").t)? // .) end)
       else ($p.arguments | (fromjson? // .) | (.cmd? // .command? // .agent_type? // .path? // .)) end | short)})) as $calls
+| ($e | map(select(.payload.type? == "function_call_output" or .payload.type? == "custom_tool_call_output") | {key: .payload.call_id,
+    value: (.payload.output | if type == "array" then map(.text? // "") | join("\\n") elif type == "string" then ((fromjson? | if type == "array" then map(.text? // "") | join("\\n") else tostring end) // .) else tostring end)})
+    | from_entries) as $out
+| ($e | map(select(.payload.type? == "item_completed" and .payload.item.type? == "CommandExecution") | .payload.item)) as $ran
+| ($ran | map({key: (.process_id | tostring), value: .}) | from_entries) as $ended
+| ($e | map(select(.payload.type? == "custom_tool_call") | {id: .payload.call_id, ts: .timestamp, input: (.payload.input | tostring)}
+    | . + {r: (($out[.id] // "") | (capture("(?<j>[{].chunk_id.*[}])").j | fromjson?) // null)}) | map(select(.r))) as $runs
+| ($runs | map(select((.input | test("exec_command")) and .r.session_id != null) | (.r.session_id | tostring) as $sid | .id as $cid
+    | {id: $sid, kind: "shell", ts, name: (($calls | map(select(.id == $cid)) | first | .text) // "command"),
+       status: ($ended[$sid] | if . == null then "running" elif .exit_code == 0 then "completed" else "failed" end),
+       lines: ([.r.output // ""] + ($runs | map(select((.input | test("write_stdin")) and ((.input | capture("session_id: ?(?<s>[0-9]+)").s)? == $sid)) | .r.output // ""))
+         | join("") | split("\\n") | map(select(length > 0) | short) | .[-4:])})) as $shells
+| ($e | map(select(.payload.type? == "function_call" and .payload.name == "spawn_agent") | .payload as $p | ($p.arguments | fromjson? // {}) as $x
+    | $out[$p.call_id] as $o | (($o // "") | fromjson? // {} | if type == "object" then .task_name else null end) as $path
+    | ($kids | map(select(.path == $path)) | first) as $k
+    | {id: $p.call_id, kind: "agent", name: ($x.agent_type // $x.task_name // "subagent"), ts: .timestamp,
+       status: (if $o == null then "running" elif $path == null then "failed" elif $k.done then "completed" else "running" end), lines: ($k.lines // [])})) as $agents
 | {size: $size, model: $tc.model, effort: $tc.effort,
    now: ($calls | map(select(.id as $i | $done | index($i) | not)) | last),
    last: ($e | map(select(.payload.type? == "task_complete") | .payload.last_agent_message // "") | last // "" | .[-400:]),
    limit: ($e | map(select(.payload.type? == "token_count") | .payload.rate_limits.primary.used_percent?) | map(select(. != null)) | last),
+   pr: ($ran | map(select(.command | tostring | test("gh pr")) | [(.aggregated_output // "") | scan("https://github[.]com/([^/[:space:]]+/[^/[:space:]]+)/pull/([0-9]+)")] | last
+     | select(. != null) | {url: ("https://github.com/" + .[0] + "/pull/" + .[1]), repo: .[0], n: (.[1] | tonumber)}) | last),
    docs: [], recent: ($calls | .[-6:] | reverse),
-   bg: ($e | map(select(.payload.type? == "function_call" and .payload.name == "spawn_agent")
-     | (.payload.arguments | fromjson? // {}) as $x
-     | {id: .payload.call_id, kind: "agent", name: ($x.agent_type // $x.task_name // "subagent"), ts: .timestamp, status: "started"}) | .[-4:])}`;
+   bg: ($shells + $agents | sort_by(.ts) | .[-6:])}`;
 
 // The ticket of a key in an org: its front matter, criteria and stages, and the build ledger's last word per slice.
 // $1 org folder, $2 its worktrees root, $3 the key.
