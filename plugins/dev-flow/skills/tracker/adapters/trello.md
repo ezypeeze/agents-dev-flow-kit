@@ -1,6 +1,15 @@
 # Trello adapter
 
-Through the official Trello MCP server, named in the org's `.mcp.json` (default `trello`, or `tracker.server`). If it is not connected, tell the user to run `/mcp` and authenticate it. The exact tool names are the server's: list them from the session's tools before the first call and pick by purpose; they are still to be confirmed against the live server (G37), so report any operation the server cannot do instead of working around it.
+Through the official Trello MCP server, named in the org's `.mcp.json` (default `trello`, or `tracker.server`). If it is not connected, tell the user to run `/mcp` and authenticate it. Each tool takes an `action`; the tools, actions and arguments below were checked against the live server on 2026-12-17 (G37). Report any operation the server cannot do instead of working around it.
+
+| Need | Tool, action and arguments |
+|---|---|
+| a card | `trelloReadCard` `get` `{cardIdOrUrl}` (a key, an id or the card's link); its files: `list_attachments` `{cardIdOrUrl}` |
+| a board and its lists | `trelloReadBoard` `get` `{boardId}`; `trelloReadList` `list_by_board` `{boardId}` |
+| find a card | `trelloSearch` `search_cards` `{query}` |
+| move, comment, edit, label | `trelloWriteCard` `move` `{cardId, listId}` (an id, never a link); `add_comment` `{cardId, text}`; `update` `{cardId, desc, name}`; `attach_label` and `detach_label` `{cardId, labelId}` |
+| a new card | `trelloWriteCard` `create` `{listId, name, desc}` |
+| the criteria checklist | `trelloWriteChecklist` `create` `{cardId, name}`; `add_item` `{checklistId, text}`; `update_item` `{checklistId, itemId, checked}` (add `text` to rename it) |
 
 Card keys are a board prefix and a number (`<PREFIX>-<n>`); `tracker.boards` lists the prefixes, and the board is found by prefix. A card link (`https://trello.com/c/<shortLink>/<n>-<title>`) or a card id gives the card: its key is its board's prefix and its number (`idShort`), and its link is the card's `url`.
 
