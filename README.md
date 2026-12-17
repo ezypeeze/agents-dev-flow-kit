@@ -1,8 +1,8 @@
 # agents-dev-flow-kit
 
-A generic kit that turns an AI coding agent into a ticket-driven development workflow for any number of orgs: your own business, client work, or both. It has no CLI of its own and no org data in the repo.
+A generic kit that turns Claude Code into a ticket-driven development workflow for any number of orgs: your own business, client work, or both. It has no CLI of its own and no org data in the repo.
 
-> **Supported agents:** Claude Code and Codex. Both install the same plugin from this repo's marketplace (`plugins/dev-flow`); what one agent needs beyond it lives under `providers/<agent>/`, and the installer sets up each agent you have.
+> **Claude Code only.** The kit is a Claude Code plugin marketplace (`plugins/dev-flow`, `plugins/dev-flow-client`) plus an installer; it uses Claude Code's own features (plan mode, subagents, hooks, workflows, permission rules) directly and is not made to run in other agents.
 
 - **Stage skills**: `define`, `plan`, `build`, `review`, `handoff`, `environment`, `release` and `done`, each with an entry check, an exit proof and a gate. `environment` is one stage per environment a change is proved in before production (staging, QA, UAT, as many as the org has).
 - **Other skills**: `brainstorm` (no code), `decide` (one-way doors), `debug` (cause before fix), `tidy`, `save-lesson`, `wiki`, `repo-context`, `onboard`, and conventions loaded by topic (`comments`, `dependencies`, `design-fixes`, `security-rules`); stack conventions come from each org (G121).
@@ -17,45 +17,33 @@ A generic kit that turns an AI coding agent into a ticket-driven development wor
 |---|---|
 | Systems | macOS and Linux (tested on macOS and Ubuntu); Windows through WSL 2 only, which is Linux |
 | Shell | `bash` 3.2 or later (the one macOS ships is enough) |
-| Agents | Claude Code, Codex, or both |
+| Agent | Claude Code |
 | Tools | `git`, `jq` and `yq` v4 ([mikefarah/yq](https://github.com/mikefarah/yq); the Python `yq` that some Linux distributions ship is a different tool). The installer offers to install `gitleaks` and `check-jsonschema` when they are missing, with Homebrew where it is present |
 
 ```sh
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/ezypeeze/agents-dev-flow-kit/main/install.sh)"
 ```
 
-The command adds the marketplace to Claude Code (or to Codex when Claude Code is not installed) and runs the installer from the copy the agent keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/agents-dev-flow-kit` before `bash`; `DEVFLOW_REF=<branch or tag>` installs that branch or tag (for example to try `develop`), and the installer keeps it until it runs with `DEVFLOW_REF=` (empty). The installer then:
+The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/agents-dev-flow-kit` before `bash`; `DEVFLOW_REF=<branch or tag>` installs that branch or tag (for example to try `develop`), and the installer keeps it until it runs with `DEVFLOW_REF=` (empty). The installer then:
 
 1. checks your tools;
-2. enables the `dev-flow` plugin, which brings the global rules to every session through a hook, without touching your own `CLAUDE.md` or `AGENTS.md`;
+2. enables the `dev-flow` plugin, which brings the global rules to every session through a hook, without touching your own `CLAUDE.md`;
 3. asks for your wiki and notes folders (both optional, see below) and which folders are your orgs;
 4. opens Claude in each org folder on `/dev-flow:onboard org`;
 5. names any variable an org's `.mcp.json` needs for a token and your shell does not export, and asks, with hidden input, for the tokens of servers in `local_mcp`;
 6. applies everything.
 
-### Codex
-
-When Codex is installed, the installer asks once whether to set it up too. It then:
-
-- installs the same `dev-flow` plugin with `codex plugin`, so the skills are `$dev-flow:define`, `$dev-flow:onboard` and so on;
-- writes the agents as `~/.codex/agents/*.toml`, and adds the guard and a session-start hook to `~/.codex/hooks.json` (trust them once in `/hooks`); the hook gives each session the global rules, the client rules and the `DEVFLOW_` values;
-- makes each org folder Codex's project root (`project_root_markers` in `~/.codex/config.toml`), so a session in any repo or worktree of an org reads the org's `AGENTS.md` and its `.codex/` folder, as Claude Code reads the org's `.claude/`;
-- writes, in each org folder, `.codex/config.toml` with the org's MCP servers (from `.mcp.json`) and `.codex/rules/dev-flow.rules` with the org's gates; the kit's own deny and ask rules go to `~/.codex/rules/dev-flow.rules`. Codex asks once to trust each org folder: say yes, or its `.codex/` is not read.
-
-What still differs: Codex rules are command prefixes, so a deny rule with a wildcard in the middle is the guard's job, and an ask rule with one asks for its whole prefix (more often, never less); an MCP tool call cannot be made to ask, so a tracker write asks in the session; servers in `local_mcp` are set up for Claude Code only (those in `.mcp.json` reach both, tokens included); a repo outside any org reads only the `AGENTS.md` files from the folder the session starts in down; and a wide build runs as subagents, since Codex has no workflow tool. Evals run in Claude Code; CI checks Codex with the real CLI.
-
-
 Run it again at any time. It only applies what is missing, and `--check` reports what would change. Run again, it asks what to do: add an org (folders already onboarded from a session come first) or a project, reconfigure or remove an org, or change folders (the shared wiki and notes, and an org's worktrees and own wiki or notes). Removing an org undoes what the kit applied there and keeps the org's own files; an org whose folder moved or vanished is asked about, never dropped silently. A new repo needs nothing from the installer: its first session says to run `/dev-flow:onboard repo`. `--uninstall` removes everything it created and restores the files it replaced.
 
 ## Updates
 
-Releases follow [semver](https://semver.org) and are listed in [CHANGELOG.md](CHANGELOG.md). With auto-update on, which the installer turns on, Claude Code picks up a new release at your next session; in Codex, run `codex plugin marketplace upgrade`. When a release changes something the installer applies, its changelog entry is marked `install`. One line at session start then tells you to run the installer again.
+Releases follow [semver](https://semver.org) and are listed in [CHANGELOG.md](CHANGELOG.md). With auto-update on, which the installer turns on, Claude Code picks up a new release at your next session. When a release changes something the installer applies, its changelog entry is marked `install`. One line at session start then tells you to run the installer again.
 
 ## Use
 
 Start a session in an org folder and name a stage: `/dev-flow:define DOM-12`, `/dev-flow:build DOM-12`, and so on. Each stage ends by proposing the next one. `/dev-flow:wide-build` runs a ticket that spans several repos as a workflow. It costs more tokens, so only you start it.
 
-The plan stage runs at `xhigh` effort. In Claude Code, set `"model": "opusplan"` in `~/.claude/settings.json` so the plan runs on Opus and the other stages on Sonnet: the plan stage enters plan mode, and `opusplan` switches model there. It does not switch in `claude -p`, where there is no plan mode. In Codex, the plan stage hands its draft to the `planner` agent, which runs on the strongest model at `xhigh`; `providers/codex/models.yaml` names the Codex model of each level, and `install.sh` writes it into the agents.
+The plan stage runs at `xhigh` effort. Set `"model": "opusplan"` in `~/.claude/settings.json` so the plan runs on Opus and the other stages on Sonnet: the plan stage enters plan mode, and `opusplan` switches model there. It does not switch in `claude -p`, where there is no plan mode.
 
 ## Wiki and notes
 
@@ -101,9 +89,9 @@ The kit should fit an org that works differently, through data and adapters, wit
 
 | Path | What it holds |
 |---|---|
-| `plugins/dev-flow/` | The plugin both agents install: the global rules (`rules.md`), skills, agents, hooks (the guard), the `org.yaml` schema, the templates onboard starts from, evals and workflows |
+| `plugins/dev-flow/` | The plugin: the global rules (`rules.md`), skills, agents, hooks (the guard), the `org.yaml` schema, the templates onboard starts from, evals and workflows |
 | `plugins/dev-flow-client/` | The client rules, enabled in a client org |
-| `providers/claude/`, `providers/codex/` | What one agent needs beyond the plugin: Claude Code's user settings; Codex's session hook |
+| `settings/user.json` | The deny and ask rules the installer merges into `~/.claude/settings.json` |
 | `herdr/` | Optional mods for the Herdr terminal |
 | `docs/` | Decisions (`DECISIONS.md`), the build plan, how to change a skill (`SKILLS.md`), and the tracker, git-host, stage and adapter contracts |
 | `install.sh`, `scripts/check.sh` | The installer, and the checks run by the pre-commit hook and CI |

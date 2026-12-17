@@ -11,7 +11,7 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 
 ## Entry
 
-- In Claude Code, enter plan mode with EnterPlanMode first, unless the session is already in it: it keeps the stage read-only, and ExitPlanMode, the gate below, shows the plan in a panel the user can comment on (G122). Where plan mode is refused (some Claude Code surfaces open plans in a sidebar without it), write the plan to the ticket's folder as `plan.md` first, present that file as the surface says, and stay read-only by yourself; its approval is the gate. In Codex, present the plan in the session.
+- Enter plan mode with EnterPlanMode first, unless the session is already in it: it keeps the stage read-only, and ExitPlanMode, the gate below, shows the plan in a panel the user can comment on (G122). Where plan mode is refused (some Claude Code surfaces open plans in a sidebar without it), write the plan to the ticket's folder as `plan.md` first, present that file as the surface says, and stay read-only by yourself; its approval is the gate.
 - `dev-flow:tracker` `read`: the ticket needs C1..Cn. If it has none, stop and propose `/dev-flow:define`.
 - Read the ticket's folder (`dev-flow:tracker`): its mocks, and a `plan.md` an earlier session left, which this one revises rather than replaces.
 - Read each repo's `AGENTS.md` and `docs/references/` (how to run, test and prove), its spec when it keeps one (`docs/functional/`, `docs/technical/`), then the files the change touches.
@@ -20,8 +20,6 @@ Follows the six parts of every stage. Native plan mode is this stage's ask gate:
 - When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
-
-In Codex, a skill cannot raise the session's model (G130): give steps 1 to 6 to the `planner` agent, with a brief naming the ticket key, the org folder, the ticket's folder, the repos and their worktrees, and these steps. Check its draft against the files, take its one-way doors to skill `decide` with the user, then go on to the exit proof. In Claude Code, do the steps in the session.
 
 1. Slice the work: one slice per repo, or per independent part. For each slice: files, the change, the risks, which criteria it serves, and its interfaces: what it consumes from other slices and what it produces for them (an endpoint and its payload, a function signature, an event, a package version), with exact names. Parallel builders see only their own slice; the interfaces are how they agree. When the repo keeps a spec, name the spec files the slice changes (a requirement, a journey, an ADR), so they change in the same PR.
 2. Resolve each repo's flow with `dev-flow:git-host`. Include its review method, required checks, applicable stages, delivery owner and completion evidence in the plan. Map every criterion to its proof: the command or check, in which repo, against which environment. A before-and-after proof takes "before" from the last published build or the environment that already runs it, when one exists, not from a new build of the base: a mobile build costs minutes (G123).
@@ -36,7 +34,7 @@ In Codex, a skill cannot raise the session's model (G130): give steps 1 to 6 to 
 
 ## Gate
 
-- Present the plan with ExitPlanMode (in Codex, in the session and wait for a yes); the user's approval is the gate. Then apply `exit` from `org.yaml`.
+- Present the plan with ExitPlanMode; the user's approval is the gate. Then apply `exit` from `org.yaml`.
 
 ## Where we are
 

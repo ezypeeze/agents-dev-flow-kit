@@ -23,5 +23,5 @@ How to change a skill, an agent or a workflow in this kit so that the change is 
 - **The description says when to use the skill, never how** (B8). An agent that reads a summary of the workflow in the description follows the summary instead of reading the skill. Keep it under 1,536 characters: the skill listing cuts it there.
 - **Put the most important instructions first.** After compaction, Claude Code keeps only the first 5,000 tokens of an invoked skill. `scripts/check.sh` fails a `SKILL.md` of 20,000 bytes or more. Move detail to a file read at the step that needs it (adapters, references, templates).
 - **Every step can be checked.** Each step ends in something you can see: a file, a line in the ticket, a command's result. A step that changes nothing the model would not do anyway is a no-op: delete it.
-- **Name actions in shared skills.** Where a Claude Code tool is the action (AskUserQuestion, ExitPlanMode, SendMessage), name it. A port to another agent maps those names (B14).
+- **Name Claude Code tools by name.** Where a Claude Code tool is the action (AskUserQuestion, ExitPlanMode, SendMessage), name it.
 - **Generic and in English.** No user, org, client or person, and no machine path. `scripts/check.sh` enforces it.

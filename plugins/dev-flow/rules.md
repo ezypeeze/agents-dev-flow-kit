@@ -53,7 +53,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 ## Tools
 
 - Prefer the agent's own tools (read, search, edit) to shell equivalents. In the shell prefer `rg`, `fd`, `jq`, `yq` and `gh`; `ast-grep` for structural patterns.
-- A long command (a build, a test suite, a deploy) runs in the agent's own background mode with the command itself in the foreground of that shell, never behind `&`, `nohup` or a subshell: its end then wakes the session. Before saying a job is running, check its process or its log. When the user is away, watch the log until the job ends (in Claude Code, a Monitor with an until-loop) and carry on from its result.
+- A long command (a build, a test suite, a deploy) runs in the agent's own background mode with the command itself in the foreground of that shell, never behind `&`, `nohup` or a subshell: its end then wakes the session. Before saying a job is running, check its process or its log. When the user is away, watch the log until the job ends (a Monitor with an until-loop) and carry on from its result.
 - Shrink a screenshot before reading it, to about 1000 px on its longest side (`sips -Z 1000` on macOS, `magick <in> -resize 1000x1000 <out>`), and keep the original as the proof: a full-size phone screenshot fills the context.
 
 ## Costs

@@ -30,7 +30,7 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Gate
 
-- `merge` is always ask. In Claude Code, show it in the plan panel: EnterPlanMode, then ExitPlanMode with the PR, its criteria with their proofs, and the checks; its approval is the yes; where plan mode is refused, ask in the session. In Codex, ask in the session. Then apply `exit` from `org.yaml`.
+- `merge` is always ask. Show it in the plan panel: EnterPlanMode, then ExitPlanMode with the PR, its criteria with their proofs, and the checks; its approval is the yes; where plan mode is refused, ask in the session. Then apply `exit` from `org.yaml`.
 
 ## Where we are
 
