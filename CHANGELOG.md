@@ -2,6 +2,19 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.4](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.3...v1.0.0-beta.4) (2026-12-17)
+
+
+### Features
+
+* **dev-flow:** build a ticket's proof once ([#78](https://github.com/ezypeeze/agents-dev-flow-kit/issues/78)) ([13cebb0](https://github.com/ezypeeze/agents-dev-flow-kit/commit/13cebb0b9cf1f46d00444cebc8efd5f11fca58f3))
+* **dev-flow:** define lists what it decided without asking ([#77](https://github.com/ezypeeze/agents-dev-flow-kit/issues/77)) ([13cebb0](https://github.com/ezypeeze/agents-dev-flow-kit/commit/13cebb0b9cf1f46d00444cebc8efd5f11fca58f3))
+
+
+### Fixes
+
+* **install:** upgrade the Codex plugin when Claude Code is installed too ([#76](https://github.com/ezypeeze/agents-dev-flow-kit/issues/76)) ([13cebb0](https://github.com/ezypeeze/agents-dev-flow-kit/commit/13cebb0b9cf1f46d00444cebc8efd5f11fca58f3))
+
 ## [1.0.0-beta.3](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-12-16)
 
 
