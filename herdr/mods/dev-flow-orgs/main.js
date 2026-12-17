@@ -43,8 +43,8 @@ export default class Orgs extends View {
     // ponytail: the board polls every 15 s while the window shows; watch each .tickets folder if that feels slow.
     if (this.cockpit) cx.timer.every(15000, async (cx) => { await this.cockpit.refresh(this.orgs); cx.notify(); });
     cx.spawn(async (cx) => {
-      const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit"']).catch(() => null);
-      const dir = r?.stdout || `${home()}/.config/agents-dev-flow-kit`;
+      const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/dev-flow-kit"']).catch(() => null);
+      const dir = r?.stdout || `${home()}/.config/dev-flow-kit`;
       for (;;) {
         await this.load(`${dir}/state.json`);
         await this.cockpit?.refresh(this.orgs);

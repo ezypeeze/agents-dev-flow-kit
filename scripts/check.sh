@@ -48,8 +48,8 @@ done
 
 # No names, machine paths or emails anywhere in the repo (G71, G82).
 words=$(mktemp); trap 'rm -f "$words"' EXIT
-{ [ -f "${DEVFLOW_DENYLIST:-$HOME/.config/agents-dev-flow-kit/denylist.txt}" ] && cat "${DEVFLOW_DENYLIST:-$HOME/.config/agents-dev-flow-kit/denylist.txt}"
-  state=${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit/state.json
+{ [ -f "${DEVFLOW_DENYLIST:-$HOME/.config/dev-flow-kit/denylist.txt}" ] && cat "${DEVFLOW_DENYLIST:-$HOME/.config/dev-flow-kit/denylist.txt}"
+  state=${XDG_CONFIG_HOME:-$HOME/.config}/dev-flow-kit/state.json
   [ -f "$state" ] && jq -r '.orgs | keys[]' "$state"
   git log --format='%an' 2>/dev/null; git config user.name
 } | tr ' ' '\n' | sed 's/[[:space:]]//g' | awk 'length($0) >= 3' | sort -u > "$words"

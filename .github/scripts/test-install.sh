@@ -11,9 +11,11 @@ mkdir -p "$CLAUDE_CONFIG_DIR" && echo '{"theme":"dark"}' > "$s" && echo '# mine'
 fail() { echo "install test: $*"; exit 1; }
 i() { "$t/kit/install.sh" "$@" < /dev/null > "$t/out.log" 2>&1; }
 
+mkdir -p "$XDG_CONFIG_HOME/agents-dev-flow-kit" && echo '# old' > "$XDG_CONFIG_HOME/agents-dev-flow-kit/local.md" # the old name (G134)
 i || { cat "$t/out.log"; fail "the first run failed"; }
+{ [ "$(cat "$XDG_CONFIG_HOME/dev-flow-kit/local.md")" = "# old" ] && [ ! -e "$XDG_CONFIG_HOME/agents-dev-flow-kit" ]; } || fail "the old config folder did not move (G134)"
 [ "$(cat "$CLAUDE_CONFIG_DIR/CLAUDE.md")" = "# mine" ] || fail "the user's own global instructions were changed (G105)"
-jq -e '.enabledPlugins["dev-flow@agents-dev-flow-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
+jq -e '.enabledPlugins["dev-flow@dev-flow-kit"] and .theme == "dark" and (.permissions.deny | length > 0)' "$s" > /dev/null ||
   fail "the user settings were not merged"
 { i && grep -q "Nothing to change" "$t/out.log"; } || { cat "$t/out.log"; fail "a second run changed something"; }
 i --check || { cat "$t/out.log"; fail "--check is not clean after a run"; }
@@ -24,7 +26,7 @@ o=$t/sandbox/org && mkdir -p "$o/.claude/adapters/git-host" "$o/r1/.git" "$o/r2/
 sed 's/adapter: local, base/adapter: forge, base/' "$t/kit/plugins/dev-flow/evals/fixtures/orgs/local-only/expected.org.yaml" > "$o/.claude/org.yaml"
 printf 'extra_deny: ["Bash(vault kv get *)"]\nknowledge: [{ adapter: confluence }]\n' >> "$o/.claude/org.yaml"
 printf 'requires: { cli: [] }\nactions: { merge: ["Bash(forge merge *)"] }\n' > "$o/.claude/adapters/git-host/forge.yaml"
-st=$XDG_CONFIG_HOME/agents-dev-flow-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
+st=$XDG_CONFIG_HOME/dev-flow-kit/state.json; sj() { jq "$@" "$st" > "$t/st.json" && cp "$t/st.json" "$st"; }
 sj --arg f "$o" '.orgs.solo = {folder: $f, worktrees: ($f + "/.wt"), git: "n", wiki: ($f + "/w")}'
 { i && grep -q "solo: no MCP server.*: atlassian\." "$t/out.log" && grep -q "onboard org --reconfigure" "$t/out.log"; } || { cat "$t/out.log"; fail "the run with an org failed, or did not send its missing server to onboard (G110)"; }
 jq -e '(.permissions.ask | index("Bash(forge merge *)")) and (.permissions.deny | index("Bash(vault kv get *)"))' "$o/.claude/settings.json" > /dev/null ||
@@ -61,8 +63,8 @@ i --uninstall || { cat "$t/out.log"; fail "--uninstall failed"; }
 jq -e '. == {"theme":"dark"}' "$s" > /dev/null || { cat "$s"; fail "--uninstall did not restore the settings"; }
 # The README's one command, run inside a clone with no DEVFLOW_REF (G107): it takes the published kit, on the branch the state
 # remembers, though this stand-in claude, like the real one, refuses a source its settings do not name.
-mkdir -p "$t/b2" "${st%/*}" "$CLAUDE_CONFIG_DIR/plugins" "$t/pub" && echo 'echo "published $*"' > "$t/pub/install.sh"; m='.extraKnownMarketplaces["agents-dev-flow-kit"]'
-printf '#!/usr/bin/env bash\n[ "$3" = update ] && exit 0\n[ "$4" = "o/k#next" ] && jq -e '\''%s.source.ref == "next" and %s.autoUpdate'\'' "$CLAUDE_CONFIG_DIR/settings.json" >/dev/null && echo "{\\"agents-dev-flow-kit\\":{\\"installLocation\\":\\"%s\\"}}" > "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json"\n' "$m" "$m" "$t/pub" > "$t/b2/claude" && chmod +x "$t/b2/claude"
+mkdir -p "$t/b2" "${st%/*}" "$CLAUDE_CONFIG_DIR/plugins" "$t/pub" && echo 'echo "published $*"' > "$t/pub/install.sh"; m='.extraKnownMarketplaces["dev-flow-kit"]'
+printf '#!/usr/bin/env bash\n[ "$3" = update ] && exit 0\n[ "$4" = "o/k#next" ] && jq -e '\''%s.source.ref == "next" and %s.autoUpdate'\'' "$CLAUDE_CONFIG_DIR/settings.json" >/dev/null && echo "{\\"dev-flow-kit\\":{\\"installLocation\\":\\"%s\\"}}" > "$CLAUDE_CONFIG_DIR/plugins/known_marketplaces.json"\n' "$m" "$m" "$t/pub" > "$t/b2/claude" && chmod +x "$t/b2/claude"
 echo '{"orgs":{},"managed":[],"backups":{},"ref":"next"}' > "$st"; jq "$m"' = {source: {source: "github", repo: "o/k", ref: "old"}, autoUpdate: true}' "$s" > "$t/s.json" && cp "$t/s.json" "$s"
 one() { (cd "$t/kit" && PATH=$1:$PATH DEVFLOW_REPO=o/k bash -c "$(cat install.sh)" < /dev/null > "$t/out.log" 2>&1); grep -q "^published" "$t/out.log" || { cat "$t/out.log"; fail "the one command did not switch branch ($2)"; }; }
 one "$t/b2" "Claude Code"

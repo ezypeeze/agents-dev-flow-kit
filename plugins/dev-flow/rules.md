@@ -38,7 +38,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 ## Security
 
 - Never put secrets in code, versioned config, fixtures, docs, logs, commits or output; refer to keys by name.
-- Never read or print `~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube/config`, `~/.docker/config.json`, `~/.netrc`, `~/.vault-token`, `~/.config/gh`, `~/.codex/auth.json`, `~/.claude.json`, `~/.cache/agents-dev-flow-kit/browser`, `.env*` and `*.pem` files or credentials unless the user asks explicitly.
+- Never read or print `~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube/config`, `~/.docker/config.json`, `~/.netrc`, `~/.vault-token`, `~/.config/gh`, `~/.codex/auth.json`, `~/.claude.json`, `~/.cache/dev-flow-kit/browser`, `.env*` and `*.pem` files or credentials unless the user asks explicitly.
 - A secret a command needs (from a vault, a key store, a cloud secret manager) goes into that command's environment, never to the output or a file: `VAR=$(<read command>) <command>`, never the read command alone.
 - Never weaken a control to make a build or a test pass (auth off, wider CORS, `--no-verify`). When the project's pattern is insecure, flag it and ask before following it. Report vulnerabilities you see, even outside the task.
 - When a hook or a permission rule refuses something, do not work around it: explain and ask the user.
@@ -66,4 +66,4 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 - Where a fact goes: how to build, run and test a repo goes in the repo's `AGENTS.md` and `docs/references/`, and its product spec, when it keeps one (`docs/functional/`, `docs/technical/`, ADRs), stays in the repo and changes in the same PR as the code; what and why about a business or a client, and what crosses repos, goes in the wiki (skill `wiki`), which summarises a repo's spec and links to it; private notes, ideas and unconfirmed facts go in the notes; how the kit or an org works goes in a PR to the kit (skill `save-lesson`).
 - One owner per fact. Values that change never go in the wiki.
 
-The user's own notes about themselves and this machine follow, when they keep any (`~/.config/agents-dev-flow-kit/local.md`).
+The user's own notes about themselves and this machine follow, when they keep any (`~/.config/dev-flow-kit/local.md`).

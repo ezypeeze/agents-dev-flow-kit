@@ -1,4 +1,4 @@
-# agents-dev-flow-kit
+# dev-flow-kit
 
 A generic kit that turns Claude Code into a ticket-driven development workflow for any number of orgs: your own business, client work, or both. It has no CLI of its own and no org data in the repo.
 
@@ -21,10 +21,10 @@ A generic kit that turns Claude Code into a ticket-driven development workflow f
 | Tools | `git`, `jq` and `yq` v4 ([mikefarah/yq](https://github.com/mikefarah/yq); the Python `yq` that some Linux distributions ship is a different tool). The installer offers to install `gitleaks` and `check-jsonschema` when they are missing, with Homebrew where it is present |
 
 ```sh
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/ezypeeze/agents-dev-flow-kit/main/install.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/ezypeeze/dev-flow-kit/main/install.sh)"
 ```
 
-The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/agents-dev-flow-kit` before `bash`; `DEVFLOW_REF=<branch or tag>` installs that branch or tag (for example to try `develop`), and the installer keeps it until it runs with `DEVFLOW_REF=` (empty). The installer then:
+The command adds the marketplace to Claude Code and runs the installer from the copy Claude Code keeps updated. A fork installs itself with `DEVFLOW_REPO=<owner>/dev-flow-kit` before `bash`; `DEVFLOW_REF=<branch or tag>` installs that branch or tag (for example to try `develop`), and the installer keeps it until it runs with `DEVFLOW_REF=` (empty). The installer then:
 
 1. checks your tools;
 2. enables the `dev-flow` plugin, which brings the global rules to every session through a hook, without touching your own `CLAUDE.md`;
