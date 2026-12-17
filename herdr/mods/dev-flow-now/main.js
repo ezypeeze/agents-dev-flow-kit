@@ -181,13 +181,15 @@ export default class Now extends View {
 
     const crit = (title = "CRITERIA") => x?.criteria?.length > 0 && section(title, ...x.criteria.map((c) => h_flex().gap(8).items_start()
       .child(mark(c.ok)).child(div().flex_1().min_w(0).text_color(t.muted).child(`${c.id} ${c.text}`))));
+    // A job's last lines: Claude Code's from its output file, Codex's from its rollouts (b.lines).
+    const tail = (b) => (b.status === "running" ? b.lines ?? this.tails.get(b.out) : null) ?? [];
     const job = (b) => v_flex().id(`job-${b.id}`).rounded(8).border_1().border_color(t.border)
       .child(h_flex().px(10).py(6).gap(8).items_center()
-        .child(dot(b.status === "running" || b.status === "started" ? t.working : b.status === "completed" ? t.done : t.ansi1 ?? t.blocked))
+        .child(dot(b.status === "running" ? t.working : b.status === "completed" ? t.done : t.ansi1 ?? t.blocked))
         .child(div().flex_1().min_w(0).truncate().font_medium().child(`${b.kind === "agent" ? "Agent · " : ""}${b.name}`))
         .child(mono(b.status === "running" ? ago(b.ts) : b.status, t.dim)))
-      .when(b.status === "running" && (this.tails.get(b.out)?.length ?? 0) > 0, (el) => el.child(v_flex().px(10).py(6).gap(1).border_t_1().border_color(t.border)
-        .children(this.tails.get(b.out).map((l) => mono(l)))));
+      .when(tail(b).length > 0, (el) => el.child(v_flex().px(10).py(6).gap(1).border_t_1().border_color(t.border)
+        .children(tail(b).map((l) => mono(l)))));
     const jobs = bg.length > 0 && section("IN THE BACKGROUND", ...[...running, ...bg.filter((b) => b.status !== "running").reverse().slice(0, 3)].map(job));
     const slices = x?.slices?.length > 0 && section("BUILD SLICES", ...x.slices.map((sl) => h_flex().gap(8)
       .child(mark(/^done/.test(sl.word), /^done/.test(sl.word) ? t.done : t.accent, /^done/.test(sl.word) ? "✓" : "…"))
