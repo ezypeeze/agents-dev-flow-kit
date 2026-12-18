@@ -34,6 +34,9 @@ git init -q "$t/anon" && run 2 "git commit -m x" "$t/anon"
 # Push and merge while the branch holds a review comment, then after it is resolved.
 git switch -qc feat && echo "// $mark split" > d.js && git add d.js && git commit -qm d
 run 2 "git push -u origin feat"; run 2 "bkt pr merge 7"
+# The repo named through a variable or a relative cd is checked too; a folder with no repo, or a PR diff gh cannot read, is refused.
+export WT=$t; run 2 "cd \$WT/repo && git push -u origin feat" /; run 2 "cd \${WT}/anon && git commit -m x" /; run 2 "cd repo && git push" "$t"
+run 2 "git push" "$t"; run 2 "gh pr merge 7"
 git rm -q d.js && git commit -qm resolved && run 0 "git push -u origin feat"
 
 [ "$FAIL" -eq 0 ] && echo "guard tests: passed"
