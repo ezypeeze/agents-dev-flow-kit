@@ -11,11 +11,11 @@ exit 0`;
 
 // One JSON summary of a session file, or {"same":true} when its size has not changed. $1 file, $2 size seen last,
 // $3 the jq program. A long transcript runs to megabytes, mostly API requests, so it is filtered with grep to the lines
-// that matter: the calls, background jobs, their ends, the session's name and PR links, then its last answer and last
-// text (a grep can also catch an older answer that quotes a word above, so answers are ordered by time); the ids of
-// finished calls go in as $done.
+// that matter: the calls, background jobs, their ends, the session's name, stage commands and PR links, then its last
+// answer and last text (a grep can also catch an older answer that quotes a word above, so answers are ordered by
+// time); the ids of finished calls go in as $done.
 export const SUM = `s=$(wc -c < "$1" | tr -d ' '); [ "$s" != "$2" ] || { echo '{"same":true}'; exit 0; }
-{ grep -F -e '"type":"call-started"' -e '"type":"custom-title"' -e '"type":"pr-link"' -e backgroundTaskId -e '"isAsync":true' -e '<task-id>' "$1" | grep -v '^{"type":"api-request'
+{ grep -F -e '"type":"call-started"' -e '"type":"custom-title"' -e '"type":"pr-link"' -e '<command-name>/dev-flow:' -e backgroundTaskId -e '"isAsync":true' -e '<task-id>' "$1" | grep -v '^{"type":"api-request'
   grep -F '"type":"assistant"' "$1" | tail -1; grep -F '"type":"assistant"' "$1" | grep -F '"type":"text"' | tail -1; } |
   jq -nRc --argjson size "$s" --arg done "$(grep -o '"tool_use_id":"[^"]*"' "$1" | sort -u)" "$3"`;
 
@@ -38,13 +38,20 @@ export const CLAUDE = `${SHORT}
 | ($ends + ($calls | map(select(.name == "TaskStop" or .name == "KillShell") | {id: (.input.task_id? // .input.shell_id?), status: "killed"}))) as $ends
 | ($calls | unique_by(.id) | sort_by(.ts)) as $calls
 | ($calls | map(select(.id as $i | $done | index($i) | not)) | last) as $now
-| {size: $size, model: $a.message.model, effort: $a.effort,
+| ($e | map(select(.type == "user" and (.message.content | type) == "string") | {ts: .timestamp}
+    + ((.message.content | capture("<command-name>/(?<skill>dev-flow:[a-z-]+)</command-name>[^<]*<command-args>(?<args>[^<]*)"))? // empty))) as $typed
+| ($typed + ($calls | map(select(.name == "Skill") | {ts, skill: (.input.skill? // ""), args: (.input.args? // "")}))
+    | map(select(.skill | test("^dev-flow:(define|plan|build|wide-build|review|environment|handoff|release|done)$"))
+      | . + {key: (.args | split(" ") | .[0] // "")} | select(.key | test("^[A-Z][A-Z0-9]*-[0-9]+$")))
+    | sort_by(.ts) | last | .key?) as $key
+| {size: $size, model: $a.message.model, effort: $a.effort, key: $key,
    name: ($e | map(select(.type == "custom-title") | .customTitle) | last),
    now: ($now | if . then del(.input) else null end),
    ask: (if $now.name == "AskUserQuestion" then $now.input.questions[0].question elif $now.name == "ExitPlanMode" then "Approve the plan?" else null end),
    last: ($as | map(.message.content | arrays | map(select(.type == "text") | .text) | join("\\n")) | map(select(length > 0)) | last // "" | .[-400:]),
    pr: ($e | map(select(.type == "pr-link")) | last | if . then {url: .prUrl, n: .prNumber, repo: .prRepository} else null end),
-   docs: ($calls | map(select((.name == "Write" or .name == "Edit" or .name == "MultiEdit") and ((.input.file_path? // "") | endswith(".md"))) | {path: .input.file_path, ts})
+   docs: ($calls | map(select((.name == "Write" or .name == "Edit" or .name == "MultiEdit") and ((.input.file_path? // "") | endswith(".md"))
+       and ((.input.file_path | split("/") | .[-2]) != ".tickets")) | {path: .input.file_path, ts})
      | reverse | unique_by(.path) | sort_by(.ts) | .[-4:] | reverse),
    recent: ($calls | .[-6:] | reverse | map(del(.input))),
    bg: ($bg | unique_by(.id) | sort_by(.ts) | .[-6:] | map(.id as $i | . + {status: (($ends | map(select(.id == $i)) | last | .status) // "running")}))}`;

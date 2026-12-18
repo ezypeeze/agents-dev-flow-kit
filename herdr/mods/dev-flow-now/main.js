@@ -74,7 +74,7 @@ export default class Now extends View {
     try {
       const f = focused(), all = agents();
       const hit = all.find((a) => a.address === f?.agent || a.address === f?.terminal);
-      if (hit && hit.address !== this.agent) { this.agent = hit.address; this.open = false; }
+      if (hit && hit.address !== this.agent) { this.agent = hit.address; this.open = false; this.ticket = this.work = this.doc = null; this.loading = true; } // the last agent's view is dropped, not shown on the new one
       const a = all.find((x) => x.address === this.agent);
       if (!a) return;
       if (a.app !== "claude-code") return;
@@ -86,10 +86,11 @@ export default class Now extends View {
         this.src.set(a.address, s);
       }
       const sum = s.file ? await this.summary(s.file) : null;
-      // The ticket: the label the cockpit sets, else a session named after a ticket file of the agent's org.
+      // The ticket: the last one a stage ran on in the session (a child ticket built in its parent's session keeps the
+      // parent's name), else the label the cockpit sets, else a session named after a ticket file of the agent's org.
       const org = this.orgOf(s.cwd);
       const label = terminals().find((t) => t.address === a.address)?.labels?.[LABEL];
-      const key = label?.split("/")[1] ?? (sum?.name || nameOf(a) || null);
+      const key = sum?.key ?? label?.split("/")[1] ?? (sum?.name || nameOf(a) || null);
       const wt = org && key ? `${org.worktrees ?? `${org.folder}/.worktrees`}/${key}` : "";
       if (org && key && (this.ticket?.key !== key || Date.now() - (this.ticketAt ?? 0) > 10000)) {
         const r = await exec("bash", ["-c", TICKET, "ticket", org.folder, org.worktrees ?? `${org.folder}/.worktrees`, key]);
@@ -102,12 +103,13 @@ export default class Now extends View {
         this.work = { id, at: Date.now(), ...parseWork(r.stdout) };
       }
       const doc = sum?.docs?.[0];
-      if (doc && (this.doc?.path !== doc.path || this.doc.ts !== doc.ts)) this.doc = { ...doc, text: (await readTextFile(doc.path).catch(() => null)) ?? "" };
+      // Front matter is dropped: rendered, its closing `---` turns the lines above it into a heading.
+      if (doc && (this.doc?.path !== doc.path || this.doc.ts !== doc.ts)) this.doc = { ...doc, text: ((await readTextFile(doc.path).catch(() => null)) ?? "").replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, "") };
       else if (!doc) this.doc = null;
       if (this.stage() === "done" && !this.usage.has(s.file)) {
         this.usage.set(s.file, JSON.parse((await exec("bash", ["-c", USAGE, "usage", s.file])).stdout || "[]"));
       }
-    } catch { /* a session file being written: keep the last good view */ } finally { this.busy = false; }
+    } catch { /* a session file being written: keep the last good view */ } finally { this.busy = false; this.loading = false; }
   }
 
   async summary(file) {
@@ -139,6 +141,9 @@ export default class Now extends View {
     const section = (title, ...kids) => v_flex().gap(6).pt(14).child(label(title)).children(kids);
     const shell = (body) => v_flex().id("dev-flow-now").size_full().text_size(12.5).text_color(t.foreground).child(body);
     if (!a) return shell(v_flex().p(16).gap(6).child(label("NOW")).child(div().text_color(t.muted).child("Focus an agent to see what it is doing.")));
+    // Focus moved to another agent and its first read is not done: say so now, as the timer may take 2 s to notice.
+    const f = focused(), next = f && agents().find((x) => x.address === f.agent || x.address === f.terminal);
+    if (this.loading || (next && next.address !== this.agent)) return shell(v_flex().p(16).gap(6).child(label("NOW")).child(div().text_color(t.muted).child(`Loading ${nameOf(next ?? a) || "the agent"}…`)));
 
     const s = this.src.get(a.address), sum = s?.file ? this.sum.get(s.file) : null, x = this.ticket, w = this.work ?? {}, stage = this.stage();
     const bg = sum?.bg ?? [], running = bg.filter((b) => b.status === "running");

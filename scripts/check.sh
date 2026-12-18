@@ -54,9 +54,9 @@ words=$(mktemp); trap 'rm -f "$words"' EXIT
   git log --format='%an' 2>/dev/null; git config user.name
 } | tr ' ' '\n' | sed 's/[[:space:]]//g' | awk 'length($0) >= 3' | sort -u > "$words"
 if [ -s "$words" ]; then
-  # The repo's own GitHub address (owner/name) is public and may appear, so it is taken out before the check.
+  # The repo's own GitHub address (owner/name) is public and may appear, so it is taken out before the check, with its old name (the changelog's links).
   slug=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#.*[:/]([^/]+/[^/]+)$#\1#')
-  grep -nIiwF -f "$words" -- "${FILES[@]}" | sed "s#${slug:-^\$}##g" | grep -iwF -f "$words" && bad "a name from the denylist, the state or the git authors is in the repo"
+  grep -nIiwF -f "$words" -- "${FILES[@]}" | sed "s#${slug:-^\$}##g; s#${slug%%/*}/agents-dev-flow-kit##g" | grep -iwF -f "$words" && bad "a name from the denylist, the state or the git authors is in the repo"
 fi
 grep -nIE '/(Users|home)/[A-Za-z0-9._-]+' -- "${FILES[@]}" && bad "a machine path is in the repo"
 grep -nIoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- "${FILES[@]}" | grep -viE ':(git@|noreply|[^@]*@users\.noreply\.github\.com|[^@]*@example\.)' &&
