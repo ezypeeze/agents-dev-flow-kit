@@ -86,10 +86,11 @@ export default class Now extends View {
         this.src.set(a.address, s);
       }
       const sum = s.file ? await this.summary(s.file) : null;
-      // The ticket: the label the cockpit sets, else a session named after a ticket file of the agent's org.
+      // The ticket: the last one a stage ran on in the session (a child ticket built in its parent's session keeps the
+      // parent's name), else the label the cockpit sets, else a session named after a ticket file of the agent's org.
       const org = this.orgOf(s.cwd);
       const label = terminals().find((t) => t.address === a.address)?.labels?.[LABEL];
-      const key = label?.split("/")[1] ?? (sum?.name || nameOf(a) || null);
+      const key = sum?.key ?? label?.split("/")[1] ?? (sum?.name || nameOf(a) || null);
       const wt = org && key ? `${org.worktrees ?? `${org.folder}/.worktrees`}/${key}` : "";
       if (org && key && (this.ticket?.key !== key || Date.now() - (this.ticketAt ?? 0) > 10000)) {
         const r = await exec("bash", ["-c", TICKET, "ticket", org.folder, org.worktrees ?? `${org.folder}/.worktrees`, key]);
@@ -102,7 +103,8 @@ export default class Now extends View {
         this.work = { id, at: Date.now(), ...parseWork(r.stdout) };
       }
       const doc = sum?.docs?.[0];
-      if (doc && (this.doc?.path !== doc.path || this.doc.ts !== doc.ts)) this.doc = { ...doc, text: (await readTextFile(doc.path).catch(() => null)) ?? "" };
+      // Front matter is dropped: rendered, its closing `---` turns the lines above it into a heading.
+      if (doc && (this.doc?.path !== doc.path || this.doc.ts !== doc.ts)) this.doc = { ...doc, text: ((await readTextFile(doc.path).catch(() => null)) ?? "").replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, "") };
       else if (!doc) this.doc = null;
       if (this.stage() === "done" && !this.usage.has(s.file)) {
         this.usage.set(s.file, JSON.parse((await exec("bash", ["-c", USAGE, "usage", s.file])).stdout || "[]"));
