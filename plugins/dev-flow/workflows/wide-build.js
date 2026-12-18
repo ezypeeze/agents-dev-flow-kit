@@ -11,7 +11,10 @@ export const meta = {
 
 // args: { ticket, criteria: [{ id, text, proof }], slices: [{ repo, worktree, change, criteria: [ids] }] }
 // The build skill creates the worktrees (absolute paths) and fills args from the approved plan.
-if (!args || !Array.isArray(args.slices) || !args.slices.length || !Array.isArray(args.criteria)) {
+if (typeof args === 'string' || !args) {
+  throw new Error(`wide-build got ${args ? `"${args}"` : 'no args'}, not the plan. Load the dev-flow:build skill, do its Entry (worktrees, install, ledger), then call the Workflow tool again with name 'dev-flow:wide-build' and args as an object { ticket, criteria, slices, proofs } from the approved plan.md, never a placeholder script.`)
+}
+if (!Array.isArray(args.slices) || !args.slices.length || !Array.isArray(args.criteria)) {
   throw new Error('wide-build needs args { ticket, criteria: [{id, text, proof}], slices: [{repo, worktree, change, criteria}] }')
 }
 const bad = args.slices.filter(s => !s.worktree || !s.worktree.startsWith('/'))
@@ -97,7 +100,7 @@ const slices = await pipeline(
 phase('Verify')
 const where = args.slices.map(s => `- ${s.repo}: ${s.worktree} (diff: ${diffOf(s)})`).join('\n')
 const verdict = await agent(
-  `Ticket ${args.ticket}. Prove each criterion; work only in these worktrees:\n${where}\n\nCriteria:\n${args.criteria.map(c => `- ${c.id} ${c.text} Proof: ${c.proof}`).join('\n')}${args.proofs ? `\n\nWrite the evidence files in ${args.proofs}.` : ''}`,
+  `Ticket ${args.ticket}. Prove each criterion; work only in these worktrees:\n${where}\n\nCriteria:\n${args.criteria.map(c => `- ${c.id} ${c.text} Proof: ${c.proof}`).join('\n')}${args.proofs ? `\n\nWrite the evidence files in ${args.proofs}.` : ''}\n\nThe builders' reports, with their red runs:\n${args.slices.map((s, i) => `## ${s.repo}\n${String(slices[i]?.built ?? '').slice(0, 6000)}`).join('\n\n')}`,
   { label: 'verify', phase: 'Verify', schema: VERDICTS, agentType: 'dev-flow:verifier' },
 )
 
