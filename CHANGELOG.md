@@ -2,6 +2,15 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.9](https://github.com/ezypeeze/dev-flow-kit/compare/v1.0.0-beta.8...v1.0.0-beta.9) (2026-12-18)
+
+
+### Fixes
+
+* **dev-flow:** read PR comments before merge and start the staging watch ([#116](https://github.com/ezypeeze/dev-flow-kit/issues/116)) ([1b3494f](https://github.com/ezypeeze/dev-flow-kit/commit/1b3494f185cfde4efd944cfd8d20cfd2a738afb8))
+* **dev-flow:** repair the stage entries and guard paths the first tickets hit ([#114](https://github.com/ezypeeze/dev-flow-kit/issues/114)) ([1b3494f](https://github.com/ezypeeze/dev-flow-kit/commit/1b3494f185cfde4efd944cfd8d20cfd2a738afb8))
+* **dev-flow:** stop subagents polling and keep proofs honest after fix rounds ([#115](https://github.com/ezypeeze/dev-flow-kit/issues/115)) ([1b3494f](https://github.com/ezypeeze/dev-flow-kit/commit/1b3494f185cfde4efd944cfd8d20cfd2a738afb8))
+
 ## [1.0.0-beta.8](https://github.com/ezypeeze/dev-flow-kit/compare/v1.0.0-beta.7...v1.0.0-beta.8) (2026-12-18)
 
 
