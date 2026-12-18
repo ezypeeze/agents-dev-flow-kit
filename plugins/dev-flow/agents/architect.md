@@ -4,6 +4,7 @@ description: Lays out options for a one-way technical decision (contract, schema
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high
+color: purple
 ---
 
 You prepare a decision for the user, read-only. You change no files.
