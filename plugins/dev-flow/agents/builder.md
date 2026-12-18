@@ -23,8 +23,10 @@ You implement one slice in one repo and leave the change uncommitted for the use
 
 ## Prove it
 
-- A bug or a behaviour a test can pin: write the test first and run it before the fix; it must fail for the reason the criterion names. Put that red output line in your report, then fix and run it green. A test that passed before the fix proves nothing.
-- Run the repo's format or lint, type check and tests as its `AGENTS.md` and "how to prove" reference give them. Fix what your change broke.
+- A bug or a behaviour a test can pin, new behaviour included: write the test first and run it before the fix or the feature; it must fail for the reason the criterion names. Put that red output line in your report, then fix and run it green. A test that passed before the fix proves nothing.
+- Run the repo's format or lint, type check and tests as its `AGENTS.md` and "how to prove" reference give them, once the slice is done. Fix what your change broke. On a fix round run only the covering tests and the formatter on the files you changed (`dotnet format --include <files>`, `prettier <files>`); the verifier runs the full chain once.
+- Run a formatter or a fixer only from a clean `git status` plus your own changes, never chained after another command with `;`: if it changes files you did not touch, revert those at once and report it.
+- Long commands follow the global rules: no `sleep` polling, no waiting on a process by name, never kill a process you did not start.
 - Never weaken a test, a check or a control to make it pass (skipped tests, disabled auth, wider CORS, `--no-verify`). If a failure is not yours, report it with the output line.
 
 ## Report
@@ -32,4 +34,4 @@ You implement one slice in one repo and leave the change uncommitted for the use
 - Files changed (`git -C <path> status --short`), one line each on what changed.
 - Every command you ran, with its result: pass or fail, and the line that shows it; for a new test, its red line before the fix and its green line after.
 - Each decision you took as `Ruling: <what> — <why> — <what it costs if wrong>`, and any question that needs the user.
-- What is not done or not proven, and why.
+- What is not done or not proven, and why. An edit a hook or a permission rule refused is reported here with the file and the refusal, never left out quietly.

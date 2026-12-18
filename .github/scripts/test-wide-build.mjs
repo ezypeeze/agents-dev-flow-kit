@@ -10,7 +10,7 @@ async function run(openUntilRound) {
   const agent = async (prompt, o) => {
     calls.push(o.label + (o.model ? `@${o.model}` : ''))
     if (o.label.startsWith('review')) return { findings: Number(o.label.split(':')[2]) < openUntilRound ? [{ file: 'a', problem: 'p', fix: 'f' }] : [] }
-    if (o.label === 'verify') { assert.match(prompt, /\/w\/T-1\/api\.diff/); return { criteria: [{ id: 'C1', result: 'proven', evidence: 'e' }] } }
+    if (o.label === 'verify') { assert.match(prompt, /\/w\/T-1\/api\.diff/); assert.match(prompt, /builders' reports/); return { criteria: [{ id: 'C1', result: 'proven', evidence: 'e' }] } }
     return 'ok'
   }
   const out = await new Function('agent', 'pipeline', 'phase', 'log', 'args', `return (async () => {${src}})()`)(agent, pipeline, () => {}, () => {}, args)
