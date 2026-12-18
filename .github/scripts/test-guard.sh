@@ -14,13 +14,11 @@ git config user.email ci@example.com && git config user.name ci
 echo a > a.txt && git add a.txt && git commit -qm init && git push -q origin main && git remote set-head origin main
 
 # Secret files: printing one is refused; templates and copies into a worktree are fine.
-run 2 "cat $dot"; run 2 "grep KEY $dot.local"; run 2 "head ~/.ssh/id_ed25519"; run 2 "ls ~/.claude.json"; run 2 "git diff -- $dot"; run 2 "git diff --stat -p -- $dot"; run 2 "git commit -m \"\$(cat $dot)\""; run 2 "echo $dot | xargs cat"; run 2 $'bash <<EOF\ncat '"$dot"$'\nEOF'; run 2 "cat ~/.cache/agents-dev-flow-kit/browser/o/s/chrome/Cookies"; run 2 "cat $dot | grep KEY"; run 2 "ls | grep -f $dot"; run 2 "grep KEY $dot | head -1";
-run 0 "cat $dot.example"; run 0 "cp ../base/$dot $dot"; run 0 "ls -la"; run 0 "git add $dot.development a.txt && git diff --cached --stat"; run 0 $'git commit -F - <<\'EOF\'\nfix: load environment files\n\nthe diff of '"$dot"$' handling\nEOF\ngit status'; run 0 "rg -n sentry -g '!$dot*' ."; run 0 "git diff -- . ':(exclude)$dot*'"; run 0 "ls -a | rg '^\\$dot' | head -3"; run 0 "grep -rn x --exclude=$dot* ."
+run 2 "cat $dot"; run 2 "grep KEY $dot.local"; run 2 "head ~/.ssh/id_ed25519"; run 2 "ls ~/.claude.json"; run 2 "git diff -- $dot"; run 2 "git diff --stat -p -- $dot"; run 2 "git commit -m \"\$(cat $dot)\""; run 2 "echo $dot | xargs cat"; run 2 $'bash <<EOF\ncat '"$dot"$'\nEOF'; run 2 "cat ~/.cache/dev-flow-kit/browser/o/s/chrome/Cookies"; run 2 "cat $dot | grep KEY"; run 2 "ls | grep -f $dot"; run 2 "grep KEY $dot | head -1"; run 2 "jq . $dot"; run 2 "jq -n --rawfile s '$dot' '\$s | length'"; run 2 "yq -n 'load_str(\"$dot\") | length'"; run 2 "bash -c 'cat $dot' | jq '. | length'"
+run 0 "cat $dot.example"; run 0 "cp ../base/$dot $dot"; run 0 "ls -la"; run 0 "git add $dot.development a.txt && git diff --cached --stat"; run 0 $'git commit -F - <<\'EOF\'\nfix: load environment files\n\nthe diff of '"$dot"$' handling\nEOF\ngit status'; run 0 "rg -n sentry -g '!$dot*' ."; run 0 "git diff -- . ':(exclude)$dot*'"; run 0 "ls -a | rg '^\\$dot' | head -3"; run 0 "grep -rn x --exclude=$dot* ."; run 0 "jq -c 'del($dot?) | with_entries(select(.key | test(\"a\";\"i\")))' s.json"
 
-# Force-push and skipped hooks are refused for both agents (G104); Codex may send the command as an array.
-run 2 "git push origin main --force"; run 2 "git push -f"; run 2 "git commit --no-verify -m x"; run 0 "git push --follow-tags"
-jq -n --arg d "$t/repo" --arg c "cat $dot" '{tool_input: {command: ["bash", "-lc", $c]}, cwd: $d}' | bash "$guard" >/dev/null 2>&1
-[ $? = 2 ] || { echo "guard: a Codex array command was not read"; FAIL=1; }
+# Force-push and skipped hooks are refused, also where a deny rule misses them (git -C <dir>).
+run 2 "git push origin main --force"; run 2 "git push -f"; run 2 "git -C $t/repo push --force"; run 2 "git commit --no-verify -m x"; run 0 "git push --follow-tags"
 
 # Commits: a review comment, a leak and a repo with no identity are refused.
 echo "x = 1  # $mark rename" > b.py && git add b.py

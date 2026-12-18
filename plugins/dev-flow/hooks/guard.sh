@@ -5,7 +5,7 @@
 # or merge whose change still has a review comment.
 set -uo pipefail
 input=$(cat)
-cmd=$(jq -r '.tool_input.command // empty | if type == "array" then join(" ") else . end' <<<"$input") # Codex may send an array
+cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
 dir=$(jq -r '.cwd // empty' <<<"$input")
 [ -n "$cmd" ] || exit 0
 no() { echo "dev-flow guard: $*" >&2; exit 2; }
@@ -17,9 +17,11 @@ left() { grep -E "^\+" | grep -vE '^\+\+\+ ' | grep -qE "$mark"; }
 # Secrets, per command (G24, G118): split on ; && || and new lines, never a pipe. Templates, copies into a worktree (G14), git add, git commit and a diff of names or counts, an exclusion and a grep or rg filter on a pipe pass (G124); a heredoc fed to a commit or a PR is text.
 case $cmd in *.claude.json*) no "the home folder's .claude.json holds local MCP tokens and is never touched (G38)" ;; esac
 readers='(^|[;&|(`[:space:]])((cat|less|more|head|tail|bat|grep|rg|sed|awk|strings|xxd|od|base64|source|diff|jq|yq|printenv|env)([[:space:]]|$)|\.[[:space:]])'; gitc='git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+' nl=$'\n'; quiet="^[[:space:](]*${gitc}(add|commit|diff[[:space:]].*--(stat|numstat|name-only|name-status|shortstat))([[:space:]]|$)"
-chk() { local s; s=$(sed -E -e 's/\.env\.(example|sample|template|dist)//g' -e "s/(-g|--glob)[= ]+['\"]?![^[:space:]'\"]*['\"]?|--exclude(-dir)?=['\"]?[^[:space:]'\"]*['\"]?|['\"]?:(\((top,)?exclude\)|!)[^[:space:]'\"]*['\"]?//g" -e "s/[|][[:space:]]*(grep|rg)(([[:space:]]+-[a-eg-zA-Z]+)*)[[:space:]]+('[^']*'|\"[^\"]*\"|[^[:space:]|'\"]+)[[:space:]]*([|]|$)/|\5/g" <<<"$1"); [[ $s =~ $quiet ]] && ! [[ $s =~ (\$\(|\`|[[:space:]](-p|--patch|-u|-U[0-9]*|--patch-with-stat)([[:space:]]|$)) ]] && return; [[ $s =~ $readers ]] && [[ $s =~ (\.env([^[:alnum:]_-]|$)|\.ssh/|\.aws/|agents-dev-flow-kit/browser/) ]] && no "that command would print a secret file (.env, ~/.ssh, ~/.aws, a browser login profile); refer to keys by name (G24)"; }
+# A jq or yq program in single quotes right after its flags, holding jq syntax ('del(.env?) | keys'), is no file unless it loads one; it goes before the line is split, as it may hold a ;.
+prog="s/((^|[|[:space:](])(jq|yq)([[:space:]]+-[^[:space:]'\"]+)*)[[:space:]]+'[^']*[][|(){};?,[:space:]][^']*'/\1 _/g"
+chk() { local s; s=$(sed -E -e 's/\.env\.(example|sample|template|dist)//g' -e "s/(-g|--glob)[= ]+['\"]?![^[:space:]'\"]*['\"]?|--exclude(-dir)?=['\"]?[^[:space:]'\"]*['\"]?|['\"]?:(\((top,)?exclude\)|!)[^[:space:]'\"]*['\"]?//g" -e "s/[|][[:space:]]*(grep|rg)(([[:space:]]+-[a-eg-zA-Z]+)*)[[:space:]]+('[^']*'|\"[^\"]*\"|[^[:space:]|'\"]+)[[:space:]]*([|]|$)/|\5/g" <<<"$1"); [[ $s =~ $quiet ]] && ! [[ $s =~ (\$\(|\`|[[:space:]](-p|--patch|-u|-U[0-9]*|--patch-with-stat)([[:space:]]|$)) ]] && return; [[ $s =~ $readers ]] && [[ $s =~ (\.env([^[:alnum:]_-]|$)|\.ssh/|\.aws/|dev-flow-kit/browser/) ]] && no "that command would print a secret file (.env, ~/.ssh, ~/.aws, a browser login profile); refer to keys by name (G24)"; }
 while IFS= read -r line; do if [ -n "${end:-}" ]; then [ "${line#"${line%%[![:space:]]*}"}" = "$end" ] && end=""; continue; fi
-  [[ $line =~ (${gitc}commit|gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment)).*\<\<-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*) ]] && end=${BASH_REMATCH[5]}; s=${line//&&/$nl}; s=${s//||/$nl}; while IFS= read -r x; do chk "$x"; done <<<"${s//;/$nl}"
+  [[ $line =~ (${gitc}commit|gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment)).*\<\<-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*) ]] && end=${BASH_REMATCH[5]}; s=$line; [[ $s =~ (load|include|import) ]] || s=$(sed -E "$prog" <<<"$s"); s=${s//&&/$nl}; s=${s//||/$nl}; while IFS= read -r x; do chk "$x"; done <<<"${s//;/$nl}"
 done <<<"$cmd"
 
 # The repo the command works in: git -C <path>, a leading cd <path>, or the session's folder.
@@ -44,7 +46,7 @@ if [[ $cmd =~ git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit([[
   fi
 fi
 
-# Deny rules say this for Claude Code; Codex rules are prefixes and cannot (G104).
+# The deny rules say this too, but they miss a command such as `git -C <dir> push --force`.
 [[ $cmd =~ git[[:space:]].*--no-verify ]] && no "hooks are never skipped with --no-verify"
 if [[ $cmd =~ git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
   [[ $cmd =~ [[:space:]](--force|-f|--force-with-lease)([[:space:]=]|$) ]] && no "force-push is never allowed; push a new commit instead"

@@ -2,8 +2,9 @@
 # SessionStart (G66, B16, G100): one line when the kit has an [install] change this machine has not applied, one
 # when a release marked repos changed the docs layout since repo-context wrote this repo's (its index names the version),
 # and one when a repo inside an org has no kit docs yet. A worktree is checked through its main checkout.
-state=${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit/state.json
+state=${XDG_CONFIG_HOME:-$HOME/.config}/dev-flow-kit/state.json
 log=${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}/CHANGELOG.md
+[ -f "$state" ] || [ ! -f "${state%/*/*}/agents-dev-flow-kit/state.json" ] || { echo "The dev flow kit was renamed: run the install command from the kit's README again."; exit 0; } # G134
 { [ -f "$state" ] && [ -f "$log" ]; } || exit 0
 top=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && top=${top%/.git} &&
   m=$(grep -hoE 'dev-flow docs: [0-9][0-9A-Za-z.-]*' "$top/AGENTS.md" "$top/CLAUDE.local.md" 2>/dev/null | head -1 | cut -d' ' -f3)

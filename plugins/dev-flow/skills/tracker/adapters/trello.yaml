@@ -1,5 +1,6 @@
-# Tools are relative to the MCP server; install.sh prefixes mcp__<server>__ (G73).
-# The write tool names are confirmed against the Trello MCP in K3 (G37); until then an ask gate asks for every tool.
+# Tools are relative to the MCP server; install.sh prefixes mcp__<server>__ (G73). The tools and their arguments are in
+# trello.md, checked against the live server on 2026-12-17. The gate still asks for every tool: only trelloWriteCard and
+# trelloWriteChecklist were seen writing, and a write tool missing from a list here would pass unasked.
 requires: { mcp: trello }
 actions:
   tracker_write: ["*"]

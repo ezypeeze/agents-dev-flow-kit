@@ -18,14 +18,14 @@ const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").trim(
 function label(a, tab) {
   if (a.pane_name) return a.pane_name;
   if (tab?.named) return tab.name;
-  const live = a.app === "codex" ? clean(a.title).split(" | ")[0].trim() : clean(a.title); // Codex titles read `name | folder`
+  const live = clean(a.title);
   const path = /^[~/]/.test((a.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && !path && !live.includes("@") && live !== a.program?.name && live.toLowerCase() !== a.program?.key;
   return telling ? live : a.program?.name ?? a.tab_name;
 }
 
 // Agents whose `/rename <name>` names the session and shows in the terminal's title.
-const renames = new Set(["claude-code", "codex"]);
+const renames = new Set(["claude-code"]);
 
 // The icons a terminal can take for its task, kept on the terminal itself as a herdr-core label.
 const MOD = "dev-flow-orgs", LABEL = "dev-flow.icon";
@@ -43,8 +43,8 @@ export default class Orgs extends View {
     // ponytail: the board polls every 15 s while the window shows; watch each .tickets folder if that feels slow.
     if (this.cockpit) cx.timer.every(15000, async (cx) => { await this.cockpit.refresh(this.orgs); cx.notify(); });
     cx.spawn(async (cx) => {
-      const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit"']).catch(() => null);
-      const dir = r?.stdout || `${home()}/.config/agents-dev-flow-kit`;
+      const r = await exec("sh", ["-c", 'printf %s "${XDG_CONFIG_HOME:-$HOME/.config}/dev-flow-kit"']).catch(() => null);
+      const dir = r?.stdout || `${home()}/.config/dev-flow-kit`;
       for (;;) {
         await this.load(`${dir}/state.json`);
         await this.cockpit?.refresh(this.orgs);

@@ -10,7 +10,7 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "cat \"${CLAUDE_PLUGIN_ROOT}/rules.md\" \"${XDG_CONFIG_HOME:-$HOME/.config}/agents-dev-flow-kit/local.md\" 2>/dev/null; true", "timeout": 10 },
+          { "type": "command", "command": "cat \"${CLAUDE_PLUGIN_ROOT}/rules.md\" \"${XDG_CONFIG_HOME:-$HOME/.config}/dev-flow-kit/local.md\" 2>/dev/null; true", "timeout": 10 },
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/changelog.sh\"", "timeout": 10 }
         ]
       }

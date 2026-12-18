@@ -1,31 +1,23 @@
 // What the Now panel reads, as shell and jq programs (G128): no Herdr import, so they can be run on their own.
 
-// A long session's file runs to megabytes, mostly API requests: Claude Code's is filtered with grep to the small lines
-// that matter; Codex's is read from its end.
-// ponytail: a Codex call older than the rollout's last 3 MB is not seen; filter it like Claude Code's if that shows.
-const TAIL = 3000000;
-
-// The session file of the agent in a terminal: Claude Code writes `sessions/<pid>.json` with the session id; Codex keeps
-// its rollout open, so its process names it. $1 claude|codex, $2 the terminal's foreground pid.
+// The session file of the agent in a terminal: Claude Code writes `sessions/<pid>.json` with the session id.
+// $1 the terminal's foreground pid.
 export const FIND = `c=\${CLAUDE_CONFIG_DIR:-$HOME/.claude}
-for p in "$2" $(pgrep -P "$2" 2>/dev/null); do
-  if [ "$1" = codex ]; then
-    { lsof -p "$p" -Fn 2>/dev/null | sed -n 's/^n//p'; ls -l "/proc/$p/fd" 2>/dev/null | sed 's/.* -> //'; } | grep -m1 '/sessions/.*rollout-.*[.]jsonl$' && exit 0
-  elif [ -f "$c/sessions/$p.json" ]; then
-    id=$(jq -r .sessionId "$c/sessions/$p.json") && ls "$c"/projects/*/"$id.jsonl" 2>/dev/null | head -1 && exit 0
-  fi
+for p in "$1" $(pgrep -P "$1" 2>/dev/null); do
+  [ -f "$c/sessions/$p.json" ] || continue
+  id=$(jq -r .sessionId "$c/sessions/$p.json") && ls "$c"/projects/*/"$id.jsonl" 2>/dev/null | head -1 && exit 0
 done
 exit 0`;
 
 // One JSON summary of a session file, or {"same":true} when its size has not changed. $1 file, $2 size seen last,
-// $3 claude|codex, $4 the jq program. For Claude Code: the calls, background jobs, their ends, the session's name and
-// PR links, then its last answer and last text (a grep can also catch an older answer that quotes a word above, so
-// answers are ordered by time); the ids of finished calls go in as $done.
+// $3 the jq program. A long transcript runs to megabytes, mostly API requests, so it is filtered with grep to the lines
+// that matter: the calls, background jobs, their ends, the session's name and PR links, then its last answer and last
+// text (a grep can also catch an older answer that quotes a word above, so answers are ordered by time); the ids of
+// finished calls go in as $done.
 export const SUM = `s=$(wc -c < "$1" | tr -d ' '); [ "$s" != "$2" ] || { echo '{"same":true}'; exit 0; }
-if [ "$3" = codex ]; then tail -c ${TAIL} "$1" | jq -nRc --argjson size "$s" --arg done "" "$4"; exit; fi
 { grep -F -e '"type":"call-started"' -e '"type":"custom-title"' -e '"type":"pr-link"' -e backgroundTaskId -e '"isAsync":true' -e '<task-id>' "$1" | grep -v '^{"type":"api-request'
   grep -F '"type":"assistant"' "$1" | tail -1; grep -F '"type":"assistant"' "$1" | grep -F '"type":"text"' | tail -1; } |
-  jq -nRc --argjson size "$s" --arg done "$(grep -o '"tool_use_id":"[^"]*"' "$1" | sort -u)" "$4"`;
+  jq -nRc --argjson size "$s" --arg done "$(grep -o '"tool_use_id":"[^"]*"' "$1" | sort -u)" "$3"`;
 
 const SHORT = `def short: tostring | gsub("\\\\s+"; " ") | .[0:200];`;
 
@@ -56,24 +48,6 @@ export const CLAUDE = `${SHORT}
      | reverse | unique_by(.path) | sort_by(.ts) | .[-4:] | reverse),
    recent: ($calls | .[-6:] | reverse | map(del(.input))),
    bg: ($bg | unique_by(.id) | sort_by(.ts) | .[-6:] | map(.id as $i | . + {status: (($ends | map(select(.id == $i)) | last | .status) // "running")}))}`;
-
-// Codex 0.178 records a shell command as a custom tool call, "exec", whose input is a script calling
-// tools.exec_command({cmd:"…"}) or another tool (tools.<name>); other tools are function calls.
-export const CODEX = `${SHORT}
-[inputs | fromjson?] as $e
-| ($e | map(select(.type == "turn_context")) | last | .payload) as $tc
-| ($e | map(select(.payload.type? == "function_call_output" or .payload.type? == "custom_tool_call_output") | .payload.call_id)) as $done
-| ($e | map(select(.payload.type? == "function_call" or .payload.type? == "custom_tool_call") | .payload as $p | {ts: .timestamp, id: $p.call_id, name: $p.name,
-    text: (if $p.type == "custom_tool_call" then ($p.input | tostring | if test("cmd:") then ((split("cmd:\\"")[1]? // .) | split("\\"}")[0]) else ((capture("tools[.](?<t>[A-Za-z0-9_]+)").t)? // .) end)
-      else ($p.arguments | (fromjson? // .) | (.cmd? // .command? // .agent_type? // .path? // .)) end | short)})) as $calls
-| {size: $size, model: $tc.model, effort: $tc.effort,
-   now: ($calls | map(select(.id as $i | $done | index($i) | not)) | last),
-   last: ($e | map(select(.payload.type? == "task_complete") | .payload.last_agent_message // "") | last // "" | .[-400:]),
-   limit: ($e | map(select(.payload.type? == "token_count") | .payload.rate_limits.primary.used_percent?) | map(select(. != null)) | last),
-   docs: [], recent: ($calls | .[-6:] | reverse),
-   bg: ($e | map(select(.payload.type? == "function_call" and .payload.name == "spawn_agent")
-     | (.payload.arguments | fromjson? // {}) as $x
-     | {id: .payload.call_id, kind: "agent", name: ($x.agent_type // $x.task_name // "subagent"), ts: .timestamp, status: "started"}) | .[-4:])}`;
 
 // The ticket of a key in an org: its front matter, criteria and stages, and the build ledger's last word per slice.
 // $1 org folder, $2 its worktrees root, $3 the key.

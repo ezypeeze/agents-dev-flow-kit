@@ -70,7 +70,7 @@ When the user asks to organise, clean up, standardise or start a wiki, follow `t
 ## History
 
 Git is recommended for every wiki and notes folder, so any change can be undone; the installer offers it once per folder, and the user may say no. They change it whenever they ask, in any session:
-- **Start:** a folder that a sync service keeps (Google Drive, iCloud, Dropbox, OneDrive) gets its history outside it, where sync cannot break it: `git init --separate-git-dir "$HOME/.config/agents-dev-flow-kit/git/<folder name>.git" "<store>"`; any other folder, a plain `git init`. Then one commit of what is there.
+- **Start:** a folder that a sync service keeps (Google Drive, iCloud, Dropbox, OneDrive) gets its history outside it, where sync cannot break it: `git init --separate-git-dir "$HOME/.config/dev-flow-kit/git/<folder name>.git" "<store>"`; any other folder, a plain `git init`. Then one commit of what is there.
 - **Stop:** stop committing. The history is deleted only when the user asks for that explicitly, after you show what goes (the `.git` folder, or the separate one).
 - A `.git` file that points at a missing folder (the store synced from another machine): say so and offer to start the history on this one.
 - Never bring it up again once the user said no, unless they ask.

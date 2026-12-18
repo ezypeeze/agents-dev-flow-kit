@@ -30,6 +30,7 @@ After every `read` and `move`, in every org, keep `<org folder>/.tickets/<KEY>.m
 
 - `status` is the `status` of the ticket's stage in `org.yaml`, or the stage's `id` when it has none. When the tracker's status maps to no stage, keep the file's value; in a new file use the stage being run, else leave it out. It follows the work's stage even when the client's tracker is not moved.
 - In an own org with a remote tracker it is a cache: nothing else goes in it, and the tracker wins when they differ. It is a local file, so no `tracker_write` gate applies.
+- Write `status` only after a `read` of the tracker that succeeded in the same turn: another session may have moved the ticket. When the read fails, retry it alone in its own response; if it fails again, say so and leave the file as it is.
 
 ## The ticket's folder
 
@@ -57,13 +58,14 @@ When `client: true` the tracker belongs to the client (G42):
 
 - `read` works as above.
 - `comment` and `tick` go to the local ticket file `<org folder>/.tickets/<KEY>.md` (format in `adapters/local.md`), never to the client's tracker.
-- `move`, `create`, and a comment the user explicitly asks for, write to the client's tracker only after showing the user the exact text and getting a yes.
+- `move`, `create`, and a comment the user explicitly asks for, write to the client's tracker only after showing the user the exact text and getting a yes. Never offer a comment there: a stage's notes go to the local file without asking.
 
 ## Friction ideas
 
 What made a stage slow or unprovable, said once so the flow gets better in any org (B18). Only from evidence in this ticket: a command that failed for a reason outside the change, a step left unproven, a workaround. Never a guess, never style.
 
 - One line: `- [proposed] Friction: <what blocked> — <the smallest fix> — <what it unblocks> (<ticket>, <date>)`.
+- Each stage's closing note ends with `Friction: <the idea added, or none>`, so a stage that skipped this shows it. A failed command, a wait or a workaround in the stage is evidence enough; "none" means none of those happened.
 - Where: `ideas` from `org.yaml` (a list or board in an own org, through `create`); in client mode, or with no `ideas`, the local file `<org folder>/.claude/ideas.md`. A client's ideas are proposals the user takes to the team, never our PRs.
 - Before adding, read the list: skip what is already there; never repeat a `[declined]` one unless its cause changed, and then say what changed. The user changes the state (`[accepted]`, `[declined]`); nothing reminds them.
 

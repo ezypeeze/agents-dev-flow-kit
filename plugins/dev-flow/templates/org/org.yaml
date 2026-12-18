@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/ezypeeze/agents-dev-flow-kit/main/plugins/dev-flow/schema/org.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ezypeeze/dev-flow-kit/main/plugins/dev-flow/schema/org.schema.json
 # The org's flow, gates and adapters (G63). Onboard fills it; install.sh validates it and applies it.
 # No secrets, hostnames, IDs or personal data: those go in CLAUDE.local.md.
 schema: 1
