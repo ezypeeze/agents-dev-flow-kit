@@ -17,11 +17,11 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Work
 
-1. Show the user the rulings in `$DEVFLOW_WORKTREES/<ticket>/progress.md` first, when it exists: decisions taken while building that the user can still undo.
+1. Show the user the rulings in `$DEVFLOW_WORKTREES/<ticket>/progress.md` first, when it exists: decisions taken while building that the user can still undo. The diff read is the user's (G45): never offer to skip it or to go on without it.
 2. Review feedback from a bot, a linter or someone outside the team is checked before it is applied: confirm it against the code and the criteria, apply what is right, and answer what is not with the proof. Find every review comment: `rg -n 'DF:' <worktree>` in each worktree. Resolve each one (change the code, or answer the user when it is a question), then delete the comment. A comment that is wrong or would make the code worse (a bug, a broken criterion, a security hole) is not applied as written: answer it with the proof and a better change, and apply the user's version only when they still want it. Re-run the applicable checks and any criterion the change touches.
 3. When the plan named spec files, check the diff changes them; a missing update is a finding to fix before the commit. Commit per logical change, by the commit rules of `dev-flow:git-host` (the org's language and template, the repo's history style first); only when the `commit` gate allows and the repo has a `user.email`.
 4. For hosted review, use `dev-flow:git-host` `open-pr` with the criteria and proof. For local review, record the branch, reviewed SHA and diff summary. Follow the push gate if the repo requires a push.
-5. Check `status` for that SHA. Wait for required CI and record agreed manual results where applicable. When CI is explicitly absent, record the alternative check and its result. A required check with no matching result blocks integration.
+5. Check `status` for that SHA, and read the PR's review comments (`dev-flow:git-host` `comments`): the user may review on the host. Resolve each as in step 2 before asking for the merge. Wait for required CI and record agreed manual results where applicable. When CI is explicitly absent, record the alternative check and its result. A required check with no matching result blocks integration.
 6. For an own repo that requires integration now, first prove each environment with `deploy.on: local` (`/dev-flow:environment <ticket> <id>`, without asking, G117), then request approval for `merge`. For client work or an external owner, leave integration to them. Record deferred integration separately from review.
 
 ## Exit proof
@@ -38,4 +38,5 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 ## Next
 
+- After a merge whose next stage is an environment with `deploy.on: merge`, start `/dev-flow:environment <ticket> <id>` at once: it only watches and reads, and the user should not have to ask. A release is never run from here: it goes through `/dev-flow:release` and its gate, also for a package.
 - Propose each repo's next applicable stage, such as `/dev-flow:handoff`, `/dev-flow:environment <ticket> <id>`, `/dev-flow:release` or `/dev-flow:done`.
