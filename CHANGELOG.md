@@ -2,6 +2,30 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.7](https://github.com/ezypeeze/dev-flow-kit/compare/v1.0.0-beta.6...v1.0.0-beta.7) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **install:** rename the kit to dev-flow-kit ([#103](https://github.com/ezypeeze/dev-flow-kit/issues/103))
+* **install:** make the kit Claude Code only ([#102](https://github.com/ezypeeze/dev-flow-kit/issues/102))
+
+### Features
+
+* **dev-flow:** give each agent its own colour ([#104](https://github.com/ezypeeze/dev-flow-kit/issues/104)) ([33fda40](https://github.com/ezypeeze/dev-flow-kit/commit/33fda40b68868cbe5910850934aec5a00d26f8ab))
+* **dev-flow:** plan at xhigh effort and recommend opusplan ([#90](https://github.com/ezypeeze/dev-flow-kit/issues/90)) ([fa4c5ee](https://github.com/ezypeeze/dev-flow-kit/commit/fa4c5ee58853704e7ea14a6d20ca869899957679))
+* **dev-flow:** start any stage in a fresh session; define mocks screens ([#93](https://github.com/ezypeeze/dev-flow-kit/issues/93)) ([fa4c5ee](https://github.com/ezypeeze/dev-flow-kit/commit/fa4c5ee58853704e7ea14a6d20ca869899957679))
+* **install:** add a stage-aware Now panel to Herdr ([#92](https://github.com/ezypeeze/dev-flow-kit/issues/92)) ([fa4c5ee](https://github.com/ezypeeze/dev-flow-kit/commit/fa4c5ee58853704e7ea14a6d20ca869899957679))
+* **install:** make the kit Claude Code only ([#102](https://github.com/ezypeeze/dev-flow-kit/issues/102)) ([33fda40](https://github.com/ezypeeze/dev-flow-kit/commit/33fda40b68868cbe5910850934aec5a00d26f8ab))
+* **install:** rename the kit to dev-flow-kit ([#103](https://github.com/ezypeeze/dev-flow-kit/issues/103)) ([33fda40](https://github.com/ezypeeze/dev-flow-kit/commit/33fda40b68868cbe5910850934aec5a00d26f8ab))
+
+
+### Fixes
+
+* **dev-flow:** apply what the first ticket sessions taught the stages ([#100](https://github.com/ezypeeze/dev-flow-kit/issues/100)) ([33fda40](https://github.com/ezypeeze/dev-flow-kit/commit/33fda40b68868cbe5910850934aec5a00d26f8ab))
+* **dev-flow:** let the guard pass a jq program that names a secret key ([#97](https://github.com/ezypeeze/dev-flow-kit/issues/97)) ([33fda40](https://github.com/ezypeeze/dev-flow-kit/commit/33fda40b68868cbe5910850934aec5a00d26f8ab))
+* **install:** match the Jira and Trello recipes to the live servers ([#99](https://github.com/ezypeeze/dev-flow-kit/issues/99)) ([33fda40](https://github.com/ezypeeze/dev-flow-kit/commit/33fda40b68868cbe5910850934aec5a00d26f8ab))
+
 ## [1.0.0-beta.6](https://github.com/ezypeeze/agents-dev-flow-kit/compare/v1.0.0-beta.5...v1.0.0-beta.6) (2026-12-17)
 
 
