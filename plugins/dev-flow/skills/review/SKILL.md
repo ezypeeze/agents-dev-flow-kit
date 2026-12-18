@@ -12,8 +12,8 @@ Follows the six parts of every stage. The user reviews before anything is commit
 
 - `dev-flow:tracker` `read` and the build's "where we are" note. Resolve each repo through `dev-flow:git-host`. For a fresh review start from the uncommitted change. On resume, match existing commits and requests to the reviewed diff and continue at the first missing proof.
 - Check build's exit proof first: when a criterion due at build has no passing evidence, or step 4 of build (`/simplify`, `/code-review`) did not run, go back to build and say why. A yes given before the diff was put to the user is not the diff read.
+- When build's exit proof holds, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage before the user reads the diff, so the board and the Now panel show the review, with its button to open the worktrees (G137).
 - For a new or changed diff, ask the user to read the working-tree diff against the base in the editor and leave comments that start with `DF:` after the language's comment token. Wait for "done".
-- When the entry checks pass, apply Stage start from `dev-flow:tracker`: the ticket moves to this stage.
 
 ## Work
 

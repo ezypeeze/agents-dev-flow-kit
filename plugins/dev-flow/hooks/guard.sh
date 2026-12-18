@@ -27,8 +27,13 @@ done <<<"$cmd"
 # The repo the command works in: git -C <path>, a leading cd <path>, or the session's folder.
 if [[ $cmd =~ git[[:space:]]+-C[[:space:]]+\"?([^\"[:space:]]+) ]]; then dir=${BASH_REMATCH[1]}
 elif [[ $cmd =~ ^cd[[:space:]]+\"?([^\"[:space:]\&\;]+) ]]; then dir=${BASH_REMATCH[1]}; fi
-dir=${dir/#\~/$HOME}
+dir=${dir/#\~/$HOME} cwd=$(jq -r '.cwd // empty' <<<"$input")
+# A path the command names through a variable (cd $DEVFLOW_WORKTREES/<ticket>) is read as the shell would, and a
+# relative one from the session's folder; left as text it named no repo, and the checks below passed (G137).
+for _ in 1 2 3 4; do [[ $dir =~ \$\{?([A-Za-z_][A-Za-z0-9_]*)\}? ]] || break; v=${BASH_REMATCH[1]}; dir=${dir/"${BASH_REMATCH[0]}"/"${!v-}"}; done
+[[ $dir == /* || -z $cwd ]] || dir=$cwd/$dir
 g() { git -C "$dir" "$@" 2>/dev/null; }
+repo() { g rev-parse --git-dir >/dev/null || no "no git repo at $dir, so the review-comment and identity checks cannot run; use git -C <absolute path>"; }
 base() { # The branch the work merges into: the org's git.base when this repo has it, else the remote's default, else main.
   local b; b=$([ -f "${DEVFLOW_ORG_CONFIG:-}" ] && yq '.git.base // ""' "$DEVFLOW_ORG_CONFIG" 2>/dev/null)
   if [ -n "$b" ] && g rev-parse -q --verify "origin/$b" >/dev/null; then echo "origin/$b"; return; fi
@@ -37,7 +42,7 @@ base() { # The branch the work merges into: the org's git.base when this repo ha
 }
 
 if [[ $cmd =~ git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit([[:space:]]|$) ]]; then
-  [ -n "$(g config user.email)" ] ||
+  repo; [ -n "$(g config user.email)" ] ||
     no "this repo has no user.email; ask the user which identity to commit with, never let git invent one"
   g diff --cached | left && no "the staged change still has a review comment; resolve every one first (G19)"
   if command -v gitleaks >/dev/null; then
@@ -50,13 +55,14 @@ fi
 [[ $cmd =~ git[[:space:]].*--no-verify ]] && no "hooks are never skipped with --no-verify"
 if [[ $cmd =~ git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$) ]]; then
   [[ $cmd =~ [[:space:]](--force|-f|--force-with-lease)([[:space:]=]|$) ]] && no "force-push is never allowed; push a new commit instead"
-  g diff "$(base)...HEAD" | left && no "the branch still has a review comment against $(base); resolve them first (G19)"
+  repo; g diff "$(base)...HEAD" | left && no "the branch still has a review comment against $(base); resolve them first (G19)"
 fi
 
 if [[ $cmd =~ gh[[:space:]]+pr[[:space:]]+merge([[:space:]]+([^-][^[:space:]]*))? ]]; then
-  (cd "$dir" && gh pr diff ${BASH_REMATCH[2]:+"${BASH_REMATCH[2]}"} 2>/dev/null) | left &&
-    no "the PR still has a review comment; resolve them before the merge (G19)"
+  pr=${BASH_REMATCH[2]}; [[ $cmd =~ (-R|--repo)[[:space:]=]+([^[:space:]]+) ]] && on=(-R "${BASH_REMATCH[2]}") || on=()
+  d=$(cd "$dir" 2>/dev/null && gh pr diff ${pr:+"$pr"} "${on[@]}" 2>/dev/null) || no "cannot read the PR's diff from $dir to check it for review comments; run the merge from the repo or with -R <owner/repo>"
+  left <<<"$d" && no "the PR still has a review comment; resolve them before the merge (G19)"
 elif [[ $cmd =~ bkt[[:space:]].*pr[[:space:]]+merge ]]; then
-  g diff "$(base)...HEAD" | left && no "the branch still has a review comment; resolve them before the merge (G19)"
+  repo; g diff "$(base)...HEAD" | left && no "the branch still has a review comment; resolve them before the merge (G19)"
 fi
 exit 0

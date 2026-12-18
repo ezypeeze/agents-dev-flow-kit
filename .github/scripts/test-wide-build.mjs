@@ -5,6 +5,8 @@ const src = fs.readFileSync(new URL('../../plugins/dev-flow/workflows/wide-build
   .replace(/^export const meta/m, 'const meta')
 const pipeline = (items, ...stages) => Promise.all(items.map(async (it, i) => { let r = it; for (const st of stages) r = await st(r, it, i); return r }))
 const args = { ticket: 'T-1', criteria: [{ id: 'C1', text: 't', proof: 'p' }], slices: [{ repo: 'api', worktree: '/w/T-1/api', change: 'c', criteria: ['C1'] }] }
+const load = a => new Function('agent', 'pipeline', 'phase', 'log', 'args', `return (async () => {${src}})()`)(async () => 'ok', pipeline, () => {}, () => {}, a)
+await assert.rejects(load('T-1'), /Load the dev-flow:build skill/)
 async function run(openUntilRound) {
   const calls = []
   const agent = async (prompt, o) => {
