@@ -26,7 +26,7 @@ Every session, org and repo. The org's `AGENTS.md` and `org.yaml` and the repo's
 
 ## Sessions
 
-- One session per ticket. Never open another agent session: use subagents for parallel or broad work, each with a narrow brief.
+- One session per ticket, a child ticket included: when a ticket gets a child, say to start the child in a session of its own named after its key (the cockpit starts one), and never run its stages in this one. Never open another agent session: use subagents for parallel or broad work, each with a narrow brief.
 
 ## Code
 
