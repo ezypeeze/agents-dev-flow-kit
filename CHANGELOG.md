@@ -2,6 +2,20 @@
 
 Newest first. From 0.1.0 on, release-please writes each release from the conventional commits; an entry marked `install` (or `[install]` below) needs `install.sh` to run again (G66, G92).
 
+## [1.0.0-beta.8](https://github.com/ezypeeze/dev-flow-kit/compare/v1.0.0-beta.7...v1.0.0-beta.8) (2026-12-18)
+
+
+### Features
+
+* **dev-flow:** start a child ticket in a session of its own ([#110](https://github.com/ezypeeze/dev-flow-kit/issues/110)) ([f0fab4d](https://github.com/ezypeeze/dev-flow-kit/commit/f0fab4d981c6b19e02a6104f264b146b057cb1ab))
+* **herdr:** show a loading state in Now when the focused agent changes ([#108](https://github.com/ezypeeze/dev-flow-kit/issues/108)) ([f0fab4d](https://github.com/ezypeeze/dev-flow-kit/commit/f0fab4d981c6b19e02a6104f264b146b057cb1ab))
+
+
+### Fixes
+
+* **herdr:** show the ticket a stage last ran on in the Now panel ([#109](https://github.com/ezypeeze/dev-flow-kit/issues/109)) ([f0fab4d](https://github.com/ezypeeze/dev-flow-kit/commit/f0fab4d981c6b19e02a6104f264b146b057cb1ab))
+* **install:** install the plugins again after leaving the old marketplace ([#107](https://github.com/ezypeeze/dev-flow-kit/issues/107)) ([f0fab4d](https://github.com/ezypeeze/dev-flow-kit/commit/f0fab4d981c6b19e02a6104f264b146b057cb1ab))
+
 ## [1.0.0-beta.7](https://github.com/ezypeeze/dev-flow-kit/compare/v1.0.0-beta.6...v1.0.0-beta.7) (2026-12-18)
 
 
