@@ -401,7 +401,14 @@ while IFS= read -r i <&3; do
 done 3< "$DES"
 if [ -n "$(clone "$OLD")" ]; then # the marketplace under the kit's old name, with the plugins it installed (G134)
   CHANGES=$((CHANGES + 1)); say "remove: the $OLD marketplace"
-  [ "$MODE" = --check ] || claude plugin marketplace remove "$OLD" >&2 || say "run: claude plugin marketplace remove $OLD"
+  if [ "$MODE" != --check ]; then
+    claude plugin marketplace remove "$OLD" >&2 || say "run: claude plugin marketplace remove $OLD"
+    # Removing it uninstalled its plugins, and the settings that enable them name the new marketplace already: install them again.
+    claude plugin install -s user "dev-flow@$NAME" >&2 || say "run: claude plugin install -s user dev-flow@$NAME"
+    for o in $(jq -r '.orgs | keys[]' "$STATE"); do f=$(st ".orgs[\"$o\"].folder")
+      [ "$(yq '.client // false' "$f/.claude/org.yaml" 2>/dev/null)" != true ] || (cd "$f" && claude plugin install -s project "dev-flow-client@$NAME") >&2 || say "run in $o: claude plugin install -s project dev-flow-client@$NAME"
+    done
+  fi
 fi
 [ "$MODE" = --uninstall ] || for o in $(jq -r '.orgs | to_entries[] | select(.value.git == "y") | .key' "$STATE"); do
   f=$(st ".orgs[\"$o\"].folder"); if valid "$f/.claude/org.yaml"; then first_commit "$o" "$f"; fi
